@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('store_name');
             $table->text('address');
             $table->string('city');
-            $table->string('country', 3);
+            $table->string('country', 100);
             $table->decimal('latitude', 10, 8)->nullable();
             $table->decimal('longitude', 11, 8)->nullable();
             $table->string('phone')->nullable();
