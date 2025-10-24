@@ -26,6 +26,13 @@ class Transfer extends Model
         'status',
         'agent_store_id',
         'completed_at',
+        'plan_id',
+        'plan_name',
+        'fee_breakdown',
+        'base_fee',
+        'express_fee',
+        'plan_discount',
+        'speed_tier',
     ];
 
     protected $casts = [
@@ -34,6 +41,10 @@ class Transfer extends Model
         'exchange_rate' => 'decimal:8',
         'transfer_fee' => 'decimal:2',
         'completed_at' => 'datetime',
+        'fee_breakdown' => 'array',
+        'base_fee' => 'decimal:2',
+        'express_fee' => 'decimal:2',
+        'plan_discount' => 'decimal:2',
     ];
 
     // Relationships
@@ -60,5 +71,36 @@ class Transfer extends Model
     public function agentStore(): BelongsTo
     {
         return $this->belongsTo(AgentStore::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'plan_id');
+    }
+
+    // Helper methods
+    public function isExpress(): bool
+    {
+        return $this->speed_tier === 'express';
+    }
+
+    public function isInstant(): bool
+    {
+        return $this->speed_tier === 'instant';
+    }
+
+    public function getTotalFees(): float
+    {
+        return $this->base_fee + $this->express_fee - $this->plan_discount;
+    }
+
+    public function getFeeBreakdown(): array
+    {
+        return $this->fee_breakdown ?? [
+            'base_fee' => $this->base_fee,
+            'express_fee' => $this->express_fee,
+            'plan_discount' => $this->plan_discount,
+            'total' => $this->getTotalFees(),
+        ];
     }
 }
