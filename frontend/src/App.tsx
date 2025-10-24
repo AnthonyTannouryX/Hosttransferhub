@@ -3,6 +3,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { PublicRoute } from "@/components/PublicRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import VerifyEmail from "./pages/VerifyEmail";
@@ -13,10 +15,11 @@ import NotFound from "./pages/NotFound";
 // User Pages
 import UserDashboard from "./pages/user/Dashboard";
 import NewTransfer from "./pages/user/NewTransfer";
-import TransferTracking from "./pages/user/TransferTracking";
+import Tracking from "./pages/user/Tracking";
 import TransactionHistory from "./pages/user/TransactionHistory";
 import Beneficiaries from "./pages/user/Beneficiaries";
 import AgentMap from "./pages/user/AgentMap";
+import Wallet from "./pages/user/Wallet";
 import Support from "./pages/Support";
 import Settings from "./pages/Settings";
 
@@ -30,6 +33,7 @@ import AdminDashboard from "./pages/admin/Dashboard";
 import ManageUsers from "./pages/admin/ManageUsers";
 import ManageAgents from "./pages/admin/ManageAgents";
 import ManageTransactions from "./pages/admin/ManageTransactions";
+import AdminWallet from "./pages/admin/Wallet";
 import Reports from "./pages/admin/Reports";
 
 const queryClient = new QueryClient();
@@ -41,33 +45,124 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
+          {/* Public Routes */}
           <Route path="/" element={<Index />} />
-          <Route path="/auth" element={<Auth />} />
-          <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/auth" element={
+            <PublicRoute>
+              <Auth />
+            </PublicRoute>
+          } />
+          <Route path="/verify-email" element={
+            <PublicRoute>
+              <VerifyEmail />
+            </PublicRoute>
+          } />
+          <Route path="/forgot-password" element={
+            <PublicRoute>
+              <ForgotPassword />
+            </PublicRoute>
+          } />
+          <Route path="/reset-password" element={
+            <PublicRoute>
+              <ResetPassword />
+            </PublicRoute>
+          } />
           
-          {/* User Routes */}
-          <Route path="/user/dashboard" element={<UserDashboard />} />
-          <Route path="/user/new-transfer" element={<NewTransfer />} />
-          <Route path="/user/tracking" element={<TransferTracking />} />
-          <Route path="/user/history" element={<TransactionHistory />} />
-          <Route path="/user/beneficiaries" element={<Beneficiaries />} />
-          <Route path="/user/agents" element={<AgentMap />} />
-          <Route path="/support" element={<Support />} />
-          <Route path="/settings" element={<Settings />} />
+          {/* User Routes - Protected */}
+          <Route path="/user/dashboard" element={
+            <ProtectedRoute requiredRole="user">
+              <UserDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/user/wallet" element={
+            <ProtectedRoute requiredRole="user">
+              <Wallet />
+            </ProtectedRoute>
+          } />
+          <Route path="/user/new-transfer" element={
+            <ProtectedRoute requiredRole="user">
+              <NewTransfer />
+            </ProtectedRoute>
+          } />
+          <Route path="/user/tracking" element={
+            <ProtectedRoute requiredRole="user">
+              <Tracking />
+            </ProtectedRoute>
+          } />
+          <Route path="/user/history" element={
+            <ProtectedRoute requiredRole="user">
+              <TransactionHistory />
+            </ProtectedRoute>
+          } />
+          <Route path="/user/beneficiaries" element={
+            <ProtectedRoute requiredRole="user">
+              <Beneficiaries />
+            </ProtectedRoute>
+          } />
+          <Route path="/user/agents" element={
+            <ProtectedRoute requiredRole="user">
+              <AgentMap />
+            </ProtectedRoute>
+          } />
+          <Route path="/support" element={
+            <ProtectedRoute>
+              <Support />
+            </ProtectedRoute>
+          } />
+          <Route path="/settings" element={
+            <ProtectedRoute>
+              <Settings />
+            </ProtectedRoute>
+          } />
           
-          {/* Agent Routes */}
-          <Route path="/agent/dashboard" element={<AgentDashboard />} />
-          <Route path="/agent/requests" element={<TransferRequests />} />
-          <Route path="/agent/cash" element={<CashOperations />} />
+          {/* Agent Routes - Protected */}
+          <Route path="/agent/dashboard" element={
+            <ProtectedRoute requiredRole="agent">
+              <AgentDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/agent/requests" element={
+            <ProtectedRoute requiredRole="agent">
+              <TransferRequests />
+            </ProtectedRoute>
+          } />
+          <Route path="/agent/cash" element={
+            <ProtectedRoute requiredRole="agent">
+              <CashOperations />
+            </ProtectedRoute>
+          } />
           
-          {/* Admin Routes */}
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="/admin/users" element={<ManageUsers />} />
-          <Route path="/admin/agents" element={<ManageAgents />} />
-          <Route path="/admin/transactions" element={<ManageTransactions />} />
-          <Route path="/admin/reports" element={<Reports />} />
+          {/* Admin Routes - Protected */}
+          <Route path="/admin/dashboard" element={
+            <ProtectedRoute requiredRole="admin">
+              <AdminDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/users" element={
+            <ProtectedRoute requiredRole="admin">
+              <ManageUsers />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/agents" element={
+            <ProtectedRoute requiredRole="admin">
+              <ManageAgents />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/transactions" element={
+            <ProtectedRoute requiredRole="admin">
+              <ManageTransactions />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/wallet" element={
+            <ProtectedRoute requiredRole="admin">
+              <AdminWallet />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/reports" element={
+            <ProtectedRoute requiredRole="admin">
+              <Reports />
+            </ProtectedRoute>
+          } />
           
           {/* Catch-all 404 route */}
           <Route path="*" element={<NotFound />} />

@@ -138,7 +138,7 @@
             <p>To complete your registration and start using TransferHub, please verify your email address by clicking the button below:</p>
             
             <div style="text-align: center; margin: 30px 0;">
-                <a href="{{ $verificationUrl }}" class="button">✅ Verify My Email Address</a>
+                <a href="{{ $verificationUrl }}" class="button" style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">✅ Verify My Email Address</a>
             </div>
             
             <div class="expiry-notice">

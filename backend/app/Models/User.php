@@ -64,11 +64,6 @@ class User extends Authenticatable
         return $this->hasMany(AgentStore::class);
     }
 
-    public function beneficiaries(): HasMany
-    {
-        return $this->hasMany(Beneficiary::class);
-    }
-
     public function sentTransfers(): HasMany
     {
         return $this->hasMany(Transfer::class, 'sender_id');
@@ -104,6 +99,45 @@ class User extends Authenticatable
     {
         return $this->hasOne(UserMonthlyUsage::class)
                     ->where('month_year', now()->format('Y-m'));
+    }
+
+    // Wallet relationships
+    public function wallets(): HasMany
+    {
+        return $this->hasMany(Wallet::class);
+    }
+
+    public function walletTransactions(): HasMany
+    {
+        return $this->hasMany(WalletTransaction::class);
+    }
+
+    // Payment method relationships
+    public function paymentMethods(): HasMany
+    {
+        return $this->hasMany(PaymentMethod::class);
+    }
+
+    public function defaultPaymentMethod(): HasOne
+    {
+        return $this->hasOne(PaymentMethod::class)->where('is_default', true);
+    }
+
+    // Agent commission relationships
+    public function agentCommissions(): HasMany
+    {
+        return $this->hasMany(AgentCommission::class, 'agent_store_id');
+    }
+
+    // Beneficiary relationships
+    public function beneficiaries(): HasMany
+    {
+        return $this->hasMany(Beneficiary::class);
+    }
+
+    public function beneficiaryOf(): HasMany
+    {
+        return $this->hasMany(Beneficiary::class, 'beneficiary_user_id');
     }
 
     // Subscription helper methods

@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { 
   LayoutDashboard, 
   Send, 
@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 interface NavigationProps {
   role: "user" | "agent" | "admin";
@@ -26,10 +27,36 @@ interface NavigationProps {
 
 export const Navigation = ({ role }: NavigationProps) => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const handleLogout = () => {
+    // Clear authentication token
+    localStorage.removeItem('transferhub_auth_token');
+    
+    // Show success message
+    toast({
+      title: "Logged out successfully",
+      description: "You have been logged out of your account.",
+    });
+    
+    // Redirect to home page
+    navigate('/');
+  };
 
   const userLinks = [
     { to: "/user/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/user/new-transfer", label: "New Transfer", icon: Send },
+    { to: "/user/tracking", label: "Track Transfer", icon: Search },
+    { to: "/user/history", label: "History", icon: History },
+    { to: "/user/beneficiaries", label: "Beneficiaries", icon: Users },
+    { to: "/user/agents", label: "Find Agents", icon: MapPin },
+  ];
+
+  const userWalletLinks = [
+    { to: "/user/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/user/new-transfer", label: "New Transfer", icon: Send },
+    { to: "/user/wallet", label: "My Wallet", icon: Wallet },
     { to: "/user/tracking", label: "Track Transfer", icon: Search },
     { to: "/user/history", label: "History", icon: History },
     { to: "/user/beneficiaries", label: "Beneficiaries", icon: Users },
@@ -47,10 +74,11 @@ export const Navigation = ({ role }: NavigationProps) => {
     { to: "/admin/users", label: "Manage Users", icon: UserCog },
     { to: "/admin/agents", label: "Manage Agents", icon: Building2 },
     { to: "/admin/transactions", label: "Transactions", icon: ArrowLeftRight },
+    { to: "/admin/wallet", label: "Admin Wallet", icon: Wallet },
     { to: "/admin/reports", label: "Reports", icon: FileText },
   ];
 
-  const links = role === "user" ? userLinks : role === "agent" ? agentLinks : adminLinks;
+  const links = role === "user" ? userWalletLinks : role === "agent" ? agentLinks : adminLinks;
 
   return (
     <nav className="border-b border-border bg-card">
@@ -103,7 +131,7 @@ export const Navigation = ({ role }: NavigationProps) => {
                 <Settings className="w-5 h-5" />
               </Button>
             </Link>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" onClick={handleLogout}>
               <LogOut className="w-5 h-5" />
             </Button>
           </div>

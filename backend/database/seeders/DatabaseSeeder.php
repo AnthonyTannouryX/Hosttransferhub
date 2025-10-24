@@ -14,6 +14,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             SubscriptionPlanSeeder::class,
+            ExchangeRateSeeder::class,
+            AdminSeeder::class,
         ]);
 
         // \App\Models\User::factory(10)->create();
