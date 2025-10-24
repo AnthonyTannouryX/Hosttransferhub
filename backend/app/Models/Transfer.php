@@ -14,6 +14,7 @@ class Transfer extends Model
     public $incrementing = false;
 
     protected $fillable = [
+        'id',
         'transfer_reference',
         'sender_id',
         'beneficiary_id',

@@ -6,9 +6,19 @@ import { Badge } from "@/components/ui/badge";
 import { DollarSign, TrendingUp, Clock, MapPin, ArrowUpRight, Bell, Users, Shield, AlertTriangle, CheckCircle, Star, Phone, Mail, Globe, Zap, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function AgentDashboard() {
+  const { user } = useAuth();
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Get personalized greeting based on time of day
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  };
 
   const pendingRequests = [
     { id: "1", customer: "John Doe", amount: "$500.00", type: "Cash In", time: "5 mins ago", priority: "high", country: "🇺🇸 USA" },
@@ -44,7 +54,10 @@ export default function AgentDashboard() {
         <div className="mb-10">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold mb-3 text-foreground">Agent Dashboard</h1>
+              <h1 className="text-4xl font-bold mb-3 text-foreground">
+                {getGreeting()}{user?.first_name ? `, ${user.first_name}` : ' there'}!
+              </h1>
+              <p className="text-lg text-muted-foreground">Agent Dashboard</p>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <MapPin className="w-4 h-4" />
                 <span className="text-lg">Downtown Store #1247</span>

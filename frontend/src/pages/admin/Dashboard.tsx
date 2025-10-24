@@ -2,12 +2,29 @@ import { Navigation } from "@/components/Navigation";
 import { StatCard } from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Building2, ArrowLeftRight, DollarSign, TrendingUp, AlertTriangle, Shield, Clock, Globe, RefreshCw, Download, Eye, CheckCircle, XCircle, Bell } from "lucide-react";
+import { Users, Building2, ArrowLeftRight, DollarSign, TrendingUp, AlertTriangle, Shield, Clock, Globe, RefreshCw, Download, Eye, CheckCircle, XCircle, Bell, Wallet, Eye as EyeIcon, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { AdminService } from "@/services/adminService";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminDashboard() {
+  const { user } = useAuth();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [walletData, setWalletData] = useState<any>(null);
+  const [walletTransactions, setWalletTransactions] = useState<any[]>([]);
+  const [loadingWallet, setLoadingWallet] = useState(true);
+  const [balanceVisible, setBalanceVisible] = useState(false);
+  const { toast } = useToast();
+
+  // Get personalized greeting based on time of day
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  };
 
   const alerts = [
     { id: "1", type: "fraud", message: "Suspicious activity detected on account #12345", severity: "high", time: "2 mins ago" },
@@ -36,8 +53,54 @@ export default function AdminDashboard() {
     serverLoad: "23%"
   };
 
+  // Load wallet data
+  useEffect(() => {
+    loadWalletData();
+  }, []);
+
+  const loadWalletData = async () => {
+    console.log('🔍 AdminDashboard: Loading wallet data...');
+    try {
+      setLoadingWallet(true);
+      console.log('📡 AdminDashboard: Making API calls...');
+      
+      const [dashboardResponse, transactionsResponse] = await Promise.all([
+        AdminService.getDashboard(),
+        AdminService.getWalletTransactions()
+      ]);
+      
+      console.log('📊 AdminDashboard: Dashboard response:', dashboardResponse);
+      console.log('💰 AdminDashboard: Transactions response:', transactionsResponse);
+      
+      if (dashboardResponse && dashboardResponse.wallets) {
+        console.log('✅ AdminDashboard: Setting wallet data:', dashboardResponse.wallets);
+        setWalletData(dashboardResponse);
+      } else {
+        console.warn('⚠️ AdminDashboard: No wallet data in dashboard response');
+      }
+      
+      if (transactionsResponse && transactionsResponse.transactions) {
+        console.log('✅ AdminDashboard: Setting transactions:', transactionsResponse.transactions);
+        setWalletTransactions(transactionsResponse.transactions);
+      } else {
+        console.warn('⚠️ AdminDashboard: No transactions in response');
+      }
+    } catch (error) {
+      console.error('❌ AdminDashboard: Failed to load wallet data:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load wallet data",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingWallet(false);
+      console.log('🏁 AdminDashboard: Wallet data loading completed');
+    }
+  };
+
   const handleRefresh = () => {
     setIsRefreshing(true);
+    loadWalletData();
     setTimeout(() => {
       setIsRefreshing(false);
     }, 1000);
@@ -51,8 +114,10 @@ export default function AdminDashboard() {
         <div className="mb-8">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold mb-2">Admin Dashboard</h1>
-              <p className="text-muted-foreground">System overview and key metrics</p>
+              <h1 className="text-3xl font-bold mb-2">
+                {getGreeting()}{user?.first_name ? `, ${user.first_name}` : ' there'}!
+              </h1>
+              <p className="text-muted-foreground">Admin Dashboard - System overview and key metrics</p>
             </div>
             <div className="flex items-center gap-3">
               <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing}>
@@ -104,6 +169,119 @@ export default function AdminDashboard() {
           />
         </div>
 
+        {/* Admin Wallet Section */}
+        <div className="grid gap-6 lg:grid-cols-2 mb-8">
+          {/* Wallet Balance */}
+          <Card className="shadow-card border-none">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="w-5 h-5 text-primary" />
+                Admin Wallet
+                {loadingWallet && <Loader2 className="w-4 h-4 animate-spin" />}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loadingWallet ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                  <span>Loading wallet data...</span>
+                </div>
+              ) : walletData && walletData.wallets ? (
+                <div className="space-y-4">
+                  {walletData.wallets.map((wallet: any) => (
+                    <div key={wallet.id} className="p-4 rounded-lg border border-border">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-muted-foreground">Balance</span>
+                        <Badge variant="outline" className="bg-success/10 text-success">
+                          {wallet.currency}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <p className="text-2xl font-bold">
+                          {balanceVisible ? `$${wallet.formatted_balance}` : '••••••'}
+                        </p>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => setBalanceVisible(!balanceVisible)}
+                          title={balanceVisible ? "Hide balance" : "Show balance"}
+                        >
+                          <EyeIcon className={`w-4 h-4 ${balanceVisible ? 'text-muted-foreground' : 'text-muted-foreground/50'}`} />
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {wallet.is_active ? 'Active' : 'Inactive'} • Fee Collection Wallet
+                      </p>
+                    </div>
+                  ))}
+                  {walletData.statistics && (
+                    <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Total Fees Collected</p>
+                        <p className="text-lg font-semibold">${walletData.statistics.total_fees_collected || '0.00'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Completed Transfers</p>
+                        <p className="text-lg font-semibold">{walletData.statistics.completed_transfers || 0}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Wallet className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>No wallet data available</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Recent Fee Transactions */}
+          <Card className="shadow-card border-none">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-success" />
+                Recent Fee Transactions
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loadingWallet ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                  <span>Loading transactions...</span>
+                </div>
+              ) : walletTransactions.length > 0 ? (
+                <div className="space-y-3">
+                  {walletTransactions.slice(0, 5).map((transaction: any) => (
+                    <div key={transaction.id} className="p-3 rounded-lg border border-border hover:bg-muted/50 transition-smooth">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm font-medium">{transaction.transaction_reference}</span>
+                        <span className="text-sm font-semibold text-success">+${transaction.amount}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{transaction.description}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {new Date(transaction.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                  ))}
+                  <Button 
+                    variant="outline" 
+                    className="w-full mt-4"
+                    onClick={() => window.location.href = '/admin/wallet'}
+                  >
+                    <EyeIcon className="w-4 h-4 mr-2" />
+                    View All Transactions
+                  </Button>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <DollarSign className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>No fee transactions yet</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
         <div className="grid gap-6 lg:grid-cols-3 mb-8">
           {/* System Health */}

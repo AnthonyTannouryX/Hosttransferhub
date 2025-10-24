@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Interfaces\AuthInterface;
 use App\Repositories\AuthRepository;
+use App\Services\SubscriptionService;
+use App\Services\WalletService;
 use App\Mail\EmailVerificationMail;
 use App\Mail\AgentApprovalMail;
 use App\Mail\PasswordResetMail;
@@ -18,10 +20,14 @@ use Illuminate\Validation\ValidationException;
 class AuthService implements AuthInterface
 {
     protected $authRepository;
+    protected $subscriptionService;
+    protected $walletService;
 
     public function __construct(AuthRepository $authRepository)
     {
         $this->authRepository = $authRepository;
+        $this->subscriptionService = new SubscriptionService();
+        $this->walletService = new WalletService(new \App\Repositories\WalletRepository());
     }
 
     public function register(array $data): array
@@ -42,6 +48,14 @@ class AuthService implements AuthInterface
             // If agent, create agent store
             if ($data['user_type'] === 'agent') {
                 $this->authRepository->createAgentStore($data, $user->id);
+            }
+
+            // Create default USD wallet for all users
+            $this->walletService->getOrCreateWallet($user, 'USD');
+
+            // Assign free plan to personal users
+            if ($data['user_type'] === 'personal') {
+                $this->subscriptionService->assignFreePlan($user);
             }
 
             // Generate email verification token

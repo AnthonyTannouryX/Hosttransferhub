@@ -1,4 +1,6 @@
+import { useState, useEffect } from "react";
 import { Navigation } from "@/components/Navigation";
+import { WalletBalanceCard } from "@/components/WalletBalanceCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -7,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { 
   User, 
   Bell, 
@@ -18,24 +21,36 @@ import {
   Phone, 
   Lock, 
   Eye, 
-  EyeOff,
-  Save,
-  Download,
-  Upload,
-  Trash2,
-  AlertTriangle,
-  CheckCircle,
-  Settings as SettingsIcon,
-  Key,
-  Smartphone as Mobile,
-  Monitor,
-  Moon,
-  Sun
+  EyeOff, 
+  Save, 
+  Download, 
+  Upload, 
+  Trash2, 
+  AlertTriangle, 
+  CheckCircle, 
+  Settings as SettingsIcon, 
+  Key, 
+  Smartphone as Mobile, 
+  Monitor, 
+  Moon, 
+  Sun,
+  Wallet as WalletIcon,
+  Plus,
+  Minus,
+  ArrowUpRight,
+  ArrowDownLeft
 } from "lucide-react";
-import { useState } from "react";
+import { walletService, Wallet } from "@/services/walletService";
 
 export default function Settings() {
   const [showPassword, setShowPassword] = useState(false);
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState("profile");
+  const [depositAmount, setDepositAmount] = useState("");
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [selectedWallet, setSelectedWallet] = useState<string>("");
+  
   const [notifications, setNotifications] = useState({
     email: true,
     sms: true,
@@ -85,6 +100,62 @@ export default function Settings() {
     }
   };
 
+  useEffect(() => {
+    loadWallets();
+  }, []);
+
+  const loadWallets = async () => {
+    try {
+      const walletsData = await walletService.getWallets();
+      setWallets(walletsData);
+      if (walletsData.length > 0) {
+        setSelectedWallet(walletsData[0].id);
+      }
+    } catch (error) {
+      console.error('Failed to load wallets:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeposit = async () => {
+    if (!selectedWallet || !depositAmount) return;
+    
+    try {
+      const selectedWalletData = wallets.find(w => w.id === selectedWallet);
+      if (selectedWalletData) {
+        await walletService.deposit({
+          currency: selectedWalletData.currency,
+          amount: parseFloat(depositAmount),
+          description: 'Wallet deposit via settings'
+        });
+        setDepositAmount("");
+        loadWallets(); // Refresh wallets
+      }
+    } catch (error) {
+      console.error('Deposit failed:', error);
+    }
+  };
+
+  const handleWithdraw = async () => {
+    if (!selectedWallet || !withdrawAmount) return;
+    
+    try {
+      const selectedWalletData = wallets.find(w => w.id === selectedWallet);
+      if (selectedWalletData) {
+        await walletService.withdraw({
+          currency: selectedWalletData.currency,
+          amount: parseFloat(withdrawAmount),
+          description: 'Wallet withdrawal via settings'
+        });
+        setWithdrawAmount("");
+        loadWallets(); // Refresh wallets
+      }
+    } catch (error) {
+      console.error('Withdrawal failed:', error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation role="user" />
@@ -104,6 +175,7 @@ export default function Settings() {
             <CardContent className="space-y-2">
               {[
                 { id: "profile", label: "Profile", icon: User },
+                { id: "wallet", label: "Wallet Management", icon: WalletIcon },
                 { id: "notifications", label: "Notifications", icon: Bell },
                 { id: "security", label: "Security", icon: Shield },
                 { id: "payments", label: "Payment Methods", icon: CreditCard },
@@ -115,8 +187,9 @@ export default function Settings() {
                 return (
                   <Button
                     key={item.id}
-                    variant="ghost"
+                    variant={activeSection === item.id ? "default" : "ghost"}
                     className="w-full justify-start"
+                    onClick={() => setActiveSection(item.id)}
                   >
                     <Icon className="w-4 h-4 mr-2" />
                     {item.label}
@@ -128,7 +201,132 @@ export default function Settings() {
 
           {/* Main Settings Content */}
           <div className="lg:col-span-2 space-y-6">
+            {/* Wallet Management */}
+            {activeSection === "wallet" && (
+              <div className="space-y-6">
+                {/* Wallet Balances */}
+                <Card className="shadow-card border-none">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <WalletIcon className="w-5 h-5 text-primary" />
+                      Your Wallets
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {loading ? (
+                      <div className="flex items-center justify-center py-8">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                        <span className="ml-2 text-muted-foreground">Loading wallets...</span>
+                      </div>
+                    ) : wallets.length > 0 ? (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        {wallets.map((wallet) => (
+                          <WalletBalanceCard
+                            key={wallet.id}
+                            wallet={wallet}
+                            showActions={false}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <WalletIcon className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold mb-2">No wallets found</h3>
+                        <p className="text-muted-foreground">Your wallets will appear here once you make your first transfer.</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Deposit/Withdraw Actions */}
+                <div className="grid gap-6 md:grid-cols-2">
+                  {/* Deposit */}
+                  <Card className="shadow-card border-none">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <ArrowDownLeft className="w-5 h-5 text-success" />
+                        Deposit Funds
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="deposit-wallet">Select Wallet</Label>
+                        <Select value={selectedWallet} onValueChange={setSelectedWallet}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Choose wallet" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {wallets.map((wallet) => (
+                              <SelectItem key={wallet.id} value={wallet.id}>
+                                {wallet.currency} - ${wallet.balance.toFixed(2)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="deposit-amount">Amount</Label>
+                        <Input
+                          id="deposit-amount"
+                          type="number"
+                          placeholder="0.00"
+                          value={depositAmount}
+                          onChange={(e) => setDepositAmount(e.target.value)}
+                        />
+                      </div>
+                      <Button onClick={handleDeposit} className="w-full" disabled={!depositAmount || !selectedWallet}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Deposit Funds
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  {/* Withdraw */}
+                  <Card className="shadow-card border-none">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <ArrowUpRight className="w-5 h-5 text-warning" />
+                        Withdraw Funds
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="withdraw-wallet">Select Wallet</Label>
+                        <Select value={selectedWallet} onValueChange={setSelectedWallet}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Choose wallet" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {wallets.map((wallet) => (
+                              <SelectItem key={wallet.id} value={wallet.id}>
+                                {wallet.currency} - ${wallet.balance.toFixed(2)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="withdraw-amount">Amount</Label>
+                        <Input
+                          id="withdraw-amount"
+                          type="number"
+                          placeholder="0.00"
+                          value={withdrawAmount}
+                          onChange={(e) => setWithdrawAmount(e.target.value)}
+                        />
+                      </div>
+                      <Button onClick={handleWithdraw} className="w-full" disabled={!withdrawAmount || !selectedWallet}>
+                        <Minus className="w-4 h-4 mr-2" />
+                        Withdraw Funds
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            )}
+
             {/* Profile Settings */}
+            {activeSection === "profile" && (
             <Card className="shadow-card border-none">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -179,6 +377,7 @@ export default function Settings() {
                 </Button>
               </CardContent>
             </Card>
+            )}
 
             {/* Notification Settings */}
             <Card className="shadow-card border-none">
