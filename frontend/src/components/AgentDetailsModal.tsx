@@ -27,19 +27,19 @@ import { AdminAgent, AdminService } from "@/services/adminService";
 import { useState, useEffect } from "react";
 
 interface AgentStatistics {
-  transfers: {
+  transactions: {
     total: number;
-    completed: number;
-    pending: number;
-    failed: number;
-    completion_rate: number;
-    total_volume_sent: number;
-    total_volume_received: number;
+    cash_in_count: number;
+    cash_out_count: number;
+    success_rate: number;
+    total_cash_in: number;
+    total_cash_out: number;
+    total_volume_processed: number;
     total_fees_collected: number;
-    average_transfer_amount: number;
+    average_transaction_amount: number;
   };
   commissions: {
-    total: number;
+    total_transactions: number;
     paid: number;
     pending: number;
     cancelled: number;
@@ -48,14 +48,15 @@ interface AgentStatistics {
     average_rate: number;
   };
   recent_activity: {
-    transfers_last_30_days: number;
+    transactions_last_30_days: number;
     commissions_last_30_days: number;
   };
   performance: {
-    completion_rate: number;
-    average_transfer_amount: number;
+    success_rate: number;
+    average_transaction_amount: number;
     total_volume_processed: number;
     total_commissions_earned: number;
+    total_admin_revenue: number;
   };
 }
 
@@ -414,32 +415,28 @@ export default function AgentDetailsModal({
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {/* Transfer Statistics */}
+                  {/* Transaction Statistics */}
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <Activity className="w-4 h-4" />
-                      Transfer Statistics
+                      Transaction Statistics
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-sm">Total Transfers:</span>
-                        <span className="font-medium">{statistics.transfers.total}</span>
+                        <span className="text-sm">Total Transactions:</span>
+                        <span className="font-medium">{statistics.transactions.total}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-sm">Completed:</span>
-                        <span className="font-medium text-green-600">{statistics.transfers.completed}</span>
+                        <span className="text-sm">Cash In:</span>
+                        <span className="font-medium text-green-600">{statistics.transactions.cash_in_count}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-sm">Pending:</span>
-                        <span className="font-medium text-yellow-600">{statistics.transfers.pending}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm">Failed:</span>
-                        <span className="font-medium text-red-600">{statistics.transfers.failed}</span>
+                        <span className="text-sm">Cash Out:</span>
+                        <span className="font-medium text-blue-600">{statistics.transactions.cash_out_count}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm">Success Rate:</span>
-                        <span className="font-medium">{statistics.transfers.completion_rate}%</span>
+                        <span className="font-medium">{statistics.transactions.success_rate}%</span>
                       </div>
                     </div>
                   </div>
@@ -452,16 +449,20 @@ export default function AgentDetailsModal({
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-sm">Total Volume:</span>
-                        <span className="font-medium">${statistics.transfers.total_volume_sent.toLocaleString()}</span>
+                        <span className="text-sm">Total Cash In:</span>
+                        <span className="font-medium text-green-600">${statistics.transactions.total_cash_in.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm">Total Cash Out:</span>
+                        <span className="font-medium text-blue-600">${statistics.transactions.total_cash_out.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm">Fees Collected:</span>
-                        <span className="font-medium">${statistics.transfers.total_fees_collected.toLocaleString()}</span>
+                        <span className="font-medium">${statistics.transactions.total_fees_collected.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-sm">Avg Transfer:</span>
-                        <span className="font-medium">${statistics.transfers.average_transfer_amount.toLocaleString()}</span>
+                        <span className="text-sm">Avg Transaction:</span>
+                        <span className="font-medium">${statistics.transactions.average_transaction_amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                     </div>
                   </div>
@@ -474,8 +475,8 @@ export default function AgentDetailsModal({
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-sm">Total Commissions:</span>
-                        <span className="font-medium">{statistics.commissions.total}</span>
+                        <span className="text-sm">Total Transactions:</span>
+                        <span className="font-medium">{statistics.commissions.total_transactions}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm">Paid:</span>
@@ -487,11 +488,11 @@ export default function AgentDetailsModal({
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm">Total Earned:</span>
-                        <span className="font-medium text-green-600">${statistics.commissions.total_earned.toLocaleString()}</span>
+                        <span className="font-medium text-green-600">${statistics.commissions.total_earned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-sm">Pending Amount:</span>
-                        <span className="font-medium text-yellow-600">${statistics.commissions.pending_amount.toLocaleString()}</span>
+                        <span className="text-sm">Avg Commission Rate:</span>
+                        <span className="font-medium">{statistics.commissions.average_rate.toFixed(2)}%</span>
                       </div>
                     </div>
                   </div>
@@ -505,19 +506,23 @@ export default function AgentDetailsModal({
                     <div className="space-y-2">
                       <div className="flex justify-between">
                         <span className="text-sm">Success Rate:</span>
-                        <span className="font-medium">{statistics.performance.completion_rate}%</span>
+                        <span className="font-medium">{statistics.performance.success_rate}%</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-sm">Avg Transfer:</span>
-                        <span className="font-medium">${statistics.performance.average_transfer_amount.toLocaleString()}</span>
+                        <span className="text-sm">Avg Transaction:</span>
+                        <span className="font-medium">${statistics.performance.average_transaction_amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm">Total Volume:</span>
-                        <span className="font-medium">${statistics.performance.total_volume_processed.toLocaleString()}</span>
+                        <span className="font-medium">${statistics.performance.total_volume_processed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm">Commissions:</span>
-                        <span className="font-medium text-green-600">${statistics.performance.total_commissions_earned.toLocaleString()}</span>
+                        <span className="font-medium text-green-600">${statistics.performance.total_commissions_earned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm">Admin Revenue:</span>
+                        <span className="font-medium text-purple-600">${statistics.performance.total_admin_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                     </div>
                   </div>
@@ -532,12 +537,12 @@ export default function AgentDetailsModal({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="text-sm">
                       <p className="text-blue-700">
-                        <span className="font-medium">{statistics.recent_activity.transfers_last_30_days}</span> transfers processed
+                        <span className="font-medium">{statistics.recent_activity.transactions_last_30_days}</span> transactions processed
                       </p>
                     </div>
                     <div className="text-sm">
                       <p className="text-blue-700">
-                        <span className="font-medium">${statistics.recent_activity.commissions_last_30_days.toLocaleString()}</span> in commissions earned
+                        <span className="font-medium">${statistics.recent_activity.commissions_last_30_days.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> in commissions earned
                       </p>
                     </div>
                   </div>

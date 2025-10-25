@@ -12,20 +12,24 @@ import { AdminService, AdminAgent } from "@/services/adminService";
 import AgentDetailsModal from "@/components/AgentDetailsModal";
 
 interface AgentPerformanceStats {
-  total_transfers: number;
-  completed_transfers: number;
+  total_transactions: number;
+  total_cash_in: number;
+  total_cash_out: number;
   total_volume_processed: number;
   total_commissions_earned: number;
-  average_completion_rate: number;
+  total_admin_revenue: number;
+  average_success_rate: number;
   total_active_agents: number;
   top_performers: Array<{
     id: string;
     name: string;
     store_name: string;
-    transfers_count: number;
+    transactions_count: number;
+    cash_in: number;
+    cash_out: number;
     volume_processed: number;
     commissions_earned: number;
-    completion_rate: number;
+    admin_revenue: number;
   }>;
 }
 
@@ -353,51 +357,51 @@ export default function ManageAgents() {
               </CardHeader>
               <CardContent>
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6">
-                  {/* Total Transfers */}
+                  {/* Total Transactions */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <Activity className="w-4 h-4" />
-                      Total Transfers
+                      Total Transactions
                     </div>
-                    <div className="text-2xl font-bold">{performanceStats.total_transfers.toLocaleString()}</div>
+                    <div className="text-2xl font-bold">{performanceStats.total_transactions.toLocaleString()}</div>
                     <div className="text-sm text-muted-foreground">
-                      {performanceStats.completed_transfers} completed
+                      All cash-in & cash-out transactions
                     </div>
                   </div>
 
-                  {/* Volume Processed */}
+                  {/* Total Cash In */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <TrendingUp className="w-4 h-4" />
-                      Volume Processed
+                      Total Cash In
                     </div>
-                    <div className="text-2xl font-bold">${performanceStats.total_volume_processed.toLocaleString()}</div>
+                    <div className="text-2xl font-bold text-green-600">${performanceStats.total_cash_in.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                     <div className="text-sm text-muted-foreground">
-                      Total transaction volume
+                      Cash received from customers
                     </div>
                   </div>
 
-                  {/* Commissions Earned */}
+                  {/* Total Cash Out */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <DollarSign className="w-4 h-4" />
-                      Commissions Earned
+                      <TrendingUp className="w-4 h-4 rotate-180" />
+                      Total Cash Out
                     </div>
-                    <div className="text-2xl font-bold text-green-600">${performanceStats.total_commissions_earned.toLocaleString()}</div>
+                    <div className="text-2xl font-bold text-blue-600">${performanceStats.total_cash_out.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                     <div className="text-sm text-muted-foreground">
-                      Total agent commissions
+                      Cash given to customers
                     </div>
                   </div>
 
-                  {/* Success Rate */}
+                  {/* Admin Revenue */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <Target className="w-4 h-4" />
-                      Success Rate
+                      Admin Revenue
                     </div>
-                    <div className="text-2xl font-bold text-blue-600">{performanceStats.average_completion_rate}%</div>
+                    <div className="text-2xl font-bold text-purple-600">${performanceStats.total_admin_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                     <div className="text-sm text-muted-foreground">
-                      Average completion rate
+                      Total system revenue
                     </div>
                   </div>
                 </div>
@@ -416,10 +420,41 @@ export default function ManageAgents() {
                     </div>
                   </div>
 
-                  {/* Empty spaces for layout consistency */}
-                  <div></div>
-                  <div></div>
-                  <div></div>
+                  {/* Agent Commissions */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                      <DollarSign className="w-4 h-4" />
+                      Agent Commissions
+                    </div>
+                    <div className="text-2xl font-bold text-orange-600">${performanceStats.total_commissions_earned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                    <div className="text-sm text-muted-foreground">
+                      Total agent earnings
+                    </div>
+                  </div>
+
+                  {/* Volume Processed */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                      <TrendingUp className="w-4 h-4" />
+                      Volume Processed
+                    </div>
+                    <div className="text-2xl font-bold">${performanceStats.total_volume_processed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                    <div className="text-sm text-muted-foreground">
+                      Total transaction volume
+                    </div>
+                  </div>
+
+                  {/* Success Rate */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                      <Target className="w-4 h-4" />
+                      Success Rate
+                    </div>
+                    <div className="text-2xl font-bold text-blue-600">{performanceStats.average_success_rate}%</div>
+                    <div className="text-sm text-muted-foreground">
+                      Average completion rate
+                    </div>
+                  </div>
                 </div>
 
                 {/* Top Performers */}
@@ -479,11 +514,11 @@ export default function ManageAgents() {
                             {/* Performance Metrics */}
                             <div className="grid grid-cols-2 gap-4 mb-4">
                               <div className="text-center p-3 rounded-lg bg-white/50">
-                                <div className="text-2xl font-bold text-primary">{performer.transfers_count}</div>
-                                <div className="text-xs text-muted-foreground">Transfers</div>
+                                <div className="text-2xl font-bold text-primary">{performer.transactions_count}</div>
+                                <div className="text-xs text-muted-foreground">Transactions</div>
                               </div>
                               <div className="text-center p-3 rounded-lg bg-white/50">
-                                <div className="text-2xl font-bold text-green-600">${performer.commissions_earned.toLocaleString()}</div>
+                                <div className="text-2xl font-bold text-green-600">${performer.commissions_earned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                                 <div className="text-xs text-muted-foreground">Earned</div>
                               </div>
                             </div>
@@ -491,18 +526,20 @@ export default function ManageAgents() {
                             {/* Additional Stats */}
                             <div className="space-y-2">
                               <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">Volume Processed:</span>
-                                <span className="font-medium">${performer.volume_processed.toLocaleString()}</span>
+                                <span className="text-sm text-muted-foreground">Cash In:</span>
+                                <span className="font-medium text-green-600">${performer.cash_in.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                               </div>
                               <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">Success Rate:</span>
-                                <span className={`font-medium ${
-                                  performer.completion_rate >= 90 ? 'text-green-600' :
-                                  performer.completion_rate >= 80 ? 'text-blue-600' :
-                                  'text-orange-600'
-                                }`}>
-                                  {performer.completion_rate}%
-                                </span>
+                                <span className="text-sm text-muted-foreground">Cash Out:</span>
+                                <span className="font-medium text-blue-600">${performer.cash_out.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                              </div>
+                              <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">Volume Processed:</span>
+                                <span className="font-medium">${performer.volume_processed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                              </div>
+                              <div className="flex justify-between items-center pt-2 border-t">
+                                <span className="text-sm font-semibold text-muted-foreground">Admin Revenue:</span>
+                                <span className="font-bold text-purple-600">${performer.admin_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                               </div>
                             </div>
                             
@@ -529,20 +566,25 @@ export default function ManageAgents() {
                         <TrendingUp className="w-4 h-4" />
                         <span className="font-medium text-sm">Performance Summary</span>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
                         <div>
                           <p className="text-blue-700">
-                            <span className="font-medium">{performanceStats.top_performers.reduce((sum, p) => sum + p.transfers_count, 0)}</span> total transfers by top performers
+                            <span className="font-medium">{performanceStats.top_performers.reduce((sum, p) => sum + p.transactions_count, 0)}</span> total transactions
                           </p>
                         </div>
                         <div>
                           <p className="text-blue-700">
-                            <span className="font-medium">${performanceStats.top_performers.reduce((sum, p) => sum + p.volume_processed, 0).toLocaleString()}</span> total volume processed
+                            <span className="font-medium">${performanceStats.top_performers.reduce((sum, p) => sum + p.volume_processed, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> total volume
                           </p>
                         </div>
                         <div>
                           <p className="text-blue-700">
-                            <span className="font-medium">${performanceStats.top_performers.reduce((sum, p) => sum + p.commissions_earned, 0).toLocaleString()}</span> total commissions earned
+                            <span className="font-medium">${performanceStats.top_performers.reduce((sum, p) => sum + p.commissions_earned, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> agent earnings
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-blue-700">
+                            <span className="font-medium">${performanceStats.top_performers.reduce((sum, p) => sum + p.admin_revenue, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> admin revenue
                           </p>
                         </div>
                       </div>
@@ -554,7 +596,7 @@ export default function ManageAgents() {
                       <Award className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
                       <h4 className="font-medium text-lg text-muted-foreground mb-2">No Performance Data Yet</h4>
                       <p className="text-sm text-muted-foreground mb-4">
-                        Top performing agents will appear here once they start processing transfers
+                        Top performing agents will appear here once they start processing cash-in and cash-out transactions
                       </p>
                       <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm">
                         <Clock className="w-4 h-4" />
