@@ -76,6 +76,34 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('agent')->group(function () {
         Route::get('/stores', [App\Http\Controllers\Api\AgentController::class, 'stores']);
         Route::post('/stores', [App\Http\Controllers\Api\AgentController::class, 'createStore']);
+        
+        // Customer management
+        Route::post('/search-customer', [App\Http\Controllers\Api\AgentController::class, 'searchCustomer']);
+        Route::get('/customer/{id}', [App\Http\Controllers\Api\AgentController::class, 'getCustomerDetails']);
+        
+        // Fee calculation
+        Route::post('/calculate-fees', [App\Http\Controllers\Api\AgentController::class, 'calculateFees']);
+        
+        // Cash management
+        Route::get('/cash-status', [App\Http\Controllers\Api\AgentController::class, 'getCashStatus']);
+        Route::post('/record-initial-cash', [App\Http\Controllers\Api\AgentController::class, 'recordInitialCash']);
+        Route::post('/check-cash-availability', [App\Http\Controllers\Api\AgentController::class, 'checkCashAvailability']);
+        Route::post('/add-cash', [App\Http\Controllers\Api\AgentController::class, 'addCash']);
+        
+        // Simplified transaction processing
+        Route::post('/process-cash-in', [App\Http\Controllers\Api\AgentController::class, 'processCashIn']);
+        Route::post('/process-cash-out', [App\Http\Controllers\Api\AgentController::class, 'processCashOut']);
+        
+        // Recent transactions
+        Route::get('/recent-transactions', [App\Http\Controllers\Api\AgentController::class, 'getRecentTransactions']);
+        
+        // Digital wallet balance
+        Route::get('/digital-wallet-balance', [App\Http\Controllers\Api\AgentController::class, 'getDigitalWalletBalance']);
+        
+        // Dashboard
+        Route::get('/dashboard', [App\Http\Controllers\Api\AgentController::class, 'dashboard']);
+        
+        // Legacy endpoints (for backward compatibility)
         Route::post('/cash-in', [App\Http\Controllers\Api\AgentController::class, 'cashIn']);
         Route::post('/cash-out', [App\Http\Controllers\Api\AgentController::class, 'cashOut']);
     });

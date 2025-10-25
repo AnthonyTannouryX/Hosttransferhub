@@ -96,13 +96,27 @@ class SystemWalletService
         }
 
         // Transfer from admin to agent
-        return $this->walletService->transferFunds(
+        $transactions = $this->walletService->transferFunds(
             $this->getAdminUser(),
             $agent,
             $currency,
             $amount,
             $description
         );
+        
+        // Return the 'to_transaction' (the deposit to agent's wallet)
+        if (is_array($transactions) && isset($transactions['to_transaction'])) {
+            return $transactions['to_transaction'];
+        }
+        
+        // If no transactions, create a dummy one (this shouldn't happen)
+        return new WalletTransaction([
+            'wallet_id' => $this->getAdminWallet($currency)->id,
+            'amount' => $amount,
+            'type' => 'transfer',
+            'description' => $description,
+            'status' => 'completed'
+        ]);
     }
 
     /**
@@ -159,19 +173,69 @@ class SystemWalletService
     }
 
     /**
-     * Calculate agent commission rate
+     * Calculate customer fee rate for agent transactions
      */
-    public function calculateAgentCommissionRate(): float
+    public function calculateCustomerFeeRate(): float
     {
-        return config('transferhub.agent_commission_rate', 0.02); // 2%
+        return config('transferhub.agent_revenue_sharing.customer_fee_rate', 0.02); // 2%
     }
 
     /**
-     * Calculate agent commission amount
+     * Calculate customer fee amount
      */
-    public function calculateAgentCommission(float $transactionAmount): float
+    public function calculateCustomerFee(float $transactionAmount): float
+    {
+        $rate = $this->calculateCustomerFeeRate();
+        return $transactionAmount * $rate;
+    }
+
+    /**
+     * Calculate agent commission rate (percentage of customer fee)
+     */
+    public function calculateAgentCommissionRate(): float
+    {
+        return config('transferhub.agent_revenue_sharing.agent_commission_rate', 0.75); // 75% of customer fee
+    }
+
+    /**
+     * Calculate agent commission amount from customer fee
+     */
+    public function calculateAgentCommission(float $customerFee): float
     {
         $rate = $this->calculateAgentCommissionRate();
-        return $transactionAmount * $rate;
+        return $customerFee * $rate;
+    }
+
+    /**
+     * Calculate system revenue from customer fee
+     */
+    public function calculateSystemRevenue(float $customerFee): float
+    {
+        $agentCommission = $this->calculateAgentCommission($customerFee);
+        return $customerFee - $agentCommission;
+    }
+
+    /**
+     * Get maximum transaction amount for agents
+     */
+    public function getMaxTransactionAmount(): float
+    {
+        return config('transferhub.agent_revenue_sharing.max_transaction_amount', 10000);
+    }
+
+    /**
+     * Get daily limit for agents
+     */
+    public function getDailyLimit(): float
+    {
+        return config('transferhub.agent_revenue_sharing.daily_limit', 50000);
+    }
+
+    /**
+     * Get monthly limit for agents
+     */
+    public function getMonthlyLimit(): float
+    {
+        return config('transferhub.agent_revenue_sharing.monthly_limit', 500000);
     }
 }

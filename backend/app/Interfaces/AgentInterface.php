@@ -27,4 +27,9 @@ interface AgentInterface
      * Process cash-out operation
      */
     public function processCashOut(AgentStore $store, User $customer, float $amount, string $currency): array;
+
+    /**
+     * Record commission for agent
+     */
+    public function recordCommission(AgentStore $store, string $type, float $amount, float $rate, string $transactionId, array $metadata = []): void;
 }

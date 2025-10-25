@@ -69,4 +69,19 @@ class AgentRepository implements AgentInterface
             }
         });
     }
+
+    public function recordCommission(AgentStore $store, string $type, float $amount, float $rate, string $transactionId, array $metadata = []): void
+    {
+        // For now, we'll just log the commission
+        // In a real implementation, you might want to store this in a commissions table
+        \Log::info('Agent commission recorded', [
+            'store_id' => $store->id,
+            'type' => $type,
+            'amount' => $amount,
+            'rate' => $rate,
+            'transaction_id' => $transactionId,
+            'commission_amount' => $amount * $rate,
+            'metadata' => $metadata
+        ]);
+    }
 }
