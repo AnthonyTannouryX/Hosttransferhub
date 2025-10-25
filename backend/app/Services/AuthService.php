@@ -228,6 +228,46 @@ class AuthService implements AuthInterface
         ];
     }
 
+    public function getPersonalUsers(array $filters = []): array
+    {
+        try {
+            $users = $this->authRepository->getPersonalUsers($filters);
+            
+            // Get user statistics
+            $totalUsers = \App\Models\User::where('user_type', 'personal')->count();
+            $activeUsers = \App\Models\User::where('user_type', 'personal')->where('status', 'active')->count();
+            $suspendedUsers = \App\Models\User::where('user_type', 'personal')->where('status', 'suspended')->count();
+            $pendingUsers = \App\Models\User::where('user_type', 'personal')->where('status', 'pending')->count();
+            $verifiedUsers = \App\Models\User::where('user_type', 'personal')->where('email_verified', true)->count();
+            $unverifiedUsers = \App\Models\User::where('user_type', 'personal')->where('email_verified', false)->count();
+
+            return [
+                'success' => true,
+                'users' => $users->items(),
+                'pagination' => [
+                    'current_page' => $users->currentPage(),
+                    'last_page' => $users->lastPage(),
+                    'per_page' => $users->perPage(),
+                    'total' => $users->total(),
+                ],
+                'statistics' => [
+                    'total' => $totalUsers,
+                    'active' => $activeUsers,
+                    'suspended' => $suspendedUsers,
+                    'pending' => $pendingUsers,
+                    'verified' => $verifiedUsers,
+                    'unverified' => $unverifiedUsers,
+                ]
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Failed to fetch personal users',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
     private function getUserData($user): array
     {
         $userData = $user->only(['id', 'email', 'first_name', 'last_name', 'user_type', 'status']);
@@ -237,5 +277,106 @@ class AuthService implements AuthInterface
         }
 
         return $userData;
+    }
+
+    public function suspendUser(string $userId): array
+    {
+        try {
+            $user = $this->authRepository->findUserById($userId);
+            
+            if (!$user) {
+                return [
+                    'success' => false,
+                    'message' => 'User not found'
+                ];
+            }
+
+            if ($user->user_type === 'admin') {
+                return [
+                    'success' => false,
+                    'message' => 'Cannot suspend admin users'
+                ];
+            }
+
+            if ($user->status === 'suspended') {
+                return [
+                    'success' => false,
+                    'message' => 'User is already suspended'
+                ];
+            }
+
+            $result = $this->authRepository->suspendUser($userId);
+
+            if ($result) {
+                return [
+                    'success' => true,
+                    'message' => 'User suspended successfully',
+                    'user' => [
+                        'id' => $user->id,
+                        'name' => $user->first_name . ' ' . $user->last_name,
+                        'email' => $user->email,
+                        'status' => 'suspended'
+                    ]
+                ];
+            } else {
+                return [
+                    'success' => false,
+                    'message' => 'Failed to suspend user'
+                ];
+            }
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Failed to suspend user: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    public function unsuspendUser(string $userId): array
+    {
+        try {
+            $user = $this->authRepository->findUserById($userId);
+            
+            if (!$user) {
+                return [
+                    'success' => false,
+                    'message' => 'User not found'
+                ];
+            }
+
+            if ($user->status !== 'suspended') {
+                return [
+                    'success' => false,
+                    'message' => 'User is not suspended'
+                ];
+            }
+
+            $result = $this->authRepository->unsuspendUser($userId);
+
+            if ($result) {
+                return [
+                    'success' => true,
+                    'message' => 'User unsuspended successfully',
+                    'user' => [
+                        'id' => $user->id,
+                        'name' => $user->first_name . ' ' . $user->last_name,
+                        'email' => $user->email,
+                        'status' => 'active'
+                    ]
+                ];
+            } else {
+                return [
+                    'success' => false,
+                    'message' => 'Failed to unsuspend user'
+                ];
+            }
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Failed to unsuspend user: ' . $e->getMessage()
+            ];
+        }
     }
 }

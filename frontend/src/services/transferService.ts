@@ -117,6 +117,29 @@ class TransferService {
       };
     }
   }
+
+  /**
+   * Get dashboard statistics
+   */
+  async getDashboardStats(): Promise<any> {
+    try {
+      const response = await apiClient.get('/transfers/dashboard');
+      return response;
+    } catch (error: any) {
+      console.error('Get dashboard stats failed:', error);
+      return {
+        success: false,
+        statistics: {
+          total_transferred: 0,
+          total_transfers: 0,
+          completed_transfers: 0,
+          pending_transfers: 0,
+          processing_transfers: 0,
+        },
+        recent_transfers: []
+      };
+    }
+  }
 }
 
 export const transferService = new TransferService();

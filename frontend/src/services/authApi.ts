@@ -126,8 +126,8 @@ export const authApi = {
     return response.json();
   },
 
-  // Get current user data
-  me: async (): Promise<ApiResponse<{ user: User }>> => {
+  // Get current user data - returns user directly from backend
+  me: async (): Promise<{ success: boolean; user: User; message?: string; error?: string }> => {
     const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
     
     const response = await fetch(`${API_CONFIG.BASE_URL}${AUTH_ENDPOINTS.ME}`, {
@@ -141,6 +141,27 @@ export const authApi = {
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Failed to get user data');
+    }
+
+    return response.json();
+  },
+
+  // Update user profile
+  updateProfile: async (data: Partial<User>): Promise<ApiResponse> => {
+    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    
+    const response = await fetch(`${API_CONFIG.BASE_URL}${AUTH_ENDPOINTS.BASE}/profile`, {
+      method: 'PUT',
+      headers: {
+        ...API_CONFIG.DEFAULT_HEADERS,
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Failed to update profile');
     }
 
     return response.json();
@@ -195,6 +216,7 @@ export interface RegisterData {
   store_phone?: string;
   latitude?: number;
   longitude?: number;
+  opening_hours?: any;
 }
 
 export interface LoginData {
@@ -243,9 +265,11 @@ export interface User {
   last_name: string;
   phone: string;
   user_type: 'personal' | 'agent' | 'admin';
-  status: 'pending' | 'active' | 'suspended';
+  status: 'pending' | 'active' | 'inactive';
   email_verified: boolean;
   admin_approved: boolean;
+  subscription_status?: string;
+  subscription_expires_at?: string;
   created_at?: string;
   updated_at?: string;
   agent_store?: AgentStore;
@@ -262,6 +286,7 @@ export interface AgentStore {
   longitude?: number;
   phone: string;
   status: string;
+  opening_hours?: any;
   created_at?: string;
   updated_at?: string;
 }

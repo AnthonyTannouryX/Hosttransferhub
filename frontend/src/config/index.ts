@@ -28,6 +28,7 @@ export const STORAGE_KEYS = {
 
 // Auth endpoints
 export const AUTH_ENDPOINTS = {
+  BASE: '/auth',
   REGISTER: '/auth/register',
   LOGIN: '/auth/login',
   LOGOUT: '/auth/logout',
@@ -36,4 +37,9 @@ export const AUTH_ENDPOINTS = {
   FORGOT_PASSWORD: '/auth/forgot-password',
   RESET_PASSWORD: '/auth/reset-password',
   ME: '/auth/me',
+} as const;
+
+// Stripe configuration
+export const STRIPE_CONFIG = {
+  PUBLISHABLE_KEY: 'pk_test_51PmDkXHHV1iOFTShkdQnHH6aa4TN2JhccETGQtwgfBWuwhBdK1fOCAA7MMmClqEBYsvBGq4if2i93JjQbbl6FfpN00wE8ylGlS',
 } as const;

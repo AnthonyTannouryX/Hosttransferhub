@@ -35,10 +35,6 @@ class ApiClient {
     const url = `${this.baseURL}${endpoint}`;
     const headers = this.getHeaders(options.headers as Record<string, string>);
 
-    console.log(`🌐 ApiClient: Making ${options.method || 'GET'} request to:`, url);
-    console.log('📤 ApiClient: Request headers:', headers);
-    console.log('📤 ApiClient: Request options:', options);
-
     const config: RequestInit = {
       ...options,
       headers,
@@ -46,18 +42,13 @@ class ApiClient {
 
     try {
       const response = await fetch(url, config);
-      
-      console.log(`📥 ApiClient: Response status: ${response.status} ${response.statusText}`);
-      console.log('📥 ApiClient: Response headers:', Object.fromEntries(response.headers.entries()));
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('❌ ApiClient: Request failed:', errorData);
         throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
       }
 
       const data = await response.json();
-      console.log('✅ ApiClient: Response data:', data);
       return data;
     } catch (error) {
       if (error instanceof Error) {

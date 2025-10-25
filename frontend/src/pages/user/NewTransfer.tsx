@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { ArrowRight, Info, Zap, Clock, Wallet as WalletIcon, CreditCard, User, Smartphone } from "lucide-react";
+import { ArrowRight, Info, Zap, Clock, Wallet as WalletIcon, User, Smartphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { walletService, Wallet, FeeCalculation } from "@/services/walletService";
 import { exchangeRateService } from "@/services/exchangeRateService";
@@ -25,7 +25,7 @@ export default function NewTransfer() {
   const [amount, setAmount] = useState("1000");
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [selectedWallet, setSelectedWallet] = useState<string>("");
-  const [paymentMethod, setPaymentMethod] = useState<'wallet' | 'card'>('wallet');
+  const [paymentMethod, setPaymentMethod] = useState<'wallet'>('wallet');
   const [speedTier, setSpeedTier] = useState<'standard' | 'express'>('standard');
   const [fees, setFees] = useState<FeeCalculation | null>(null);
   
@@ -69,25 +69,28 @@ export default function NewTransfer() {
       console.log('💰 NewTransfer: Received beneficiary data:', beneficiary);
       console.log('💰 NewTransfer: Prefill data:', prefillData);
       
-      // Pre-fill recipient information
-      if (prefillData) {
-        setRecipientName(prefillData.recipientName || '');
-        setRecipientEmail(prefillData.recipientEmail || '');
-        setRecipientPhone(prefillData.recipientPhone || '');
-        setPayoutMethod(prefillData.payoutMethod || 'wallet');
-        setPaymentMethod(prefillData.paymentMethod || 'wallet');
+      // Wait for beneficiaries to load before setting
+      if (beneficiaries.length > 0) {
+        // Pre-fill recipient information
+        if (prefillData) {
+          setRecipientName(prefillData.recipientName || '');
+          setRecipientEmail(prefillData.recipientEmail || '');
+          setRecipientPhone(prefillData.recipientPhone || '');
+          setPayoutMethod(prefillData.payoutMethod || 'wallet');
+          setPaymentMethod(prefillData.paymentMethod || 'wallet');
+        }
+        
+        // Set the selected beneficiary
+        setSelectedBeneficiary(beneficiary.id);
+        
+        // Show success message
+        toast({
+          title: "Beneficiary Selected",
+          description: `Sending money to ${beneficiary.name}`,
+        });
       }
-      
-      // Set the selected beneficiary
-      setSelectedBeneficiary(beneficiary.id);
-      
-      // Show success message
-      toast({
-        title: "Beneficiary Selected",
-        description: `Sending money to ${beneficiary.name}`,
-      });
     }
-  }, [location.state, toast]);
+  }, [location.state, beneficiaries, toast]);
 
   const loadWallets = async () => {
     try {
@@ -210,8 +213,8 @@ export default function NewTransfer() {
         return;
       }
 
-      if (paymentMethod === 'wallet' && selectedWallet) {
-        // Handle wallet transfer
+      // Check wallet balance
+      if (selectedWallet) {
         const selectedWalletData = wallets.find(w => w.id === selectedWallet);
         if (selectedWalletData) {
           const totalCost = parseFloat(amount) + (fees?.total_fee || 0);
@@ -246,7 +249,7 @@ export default function NewTransfer() {
           
           toast({
             title: "Transfer Created Successfully!",
-            description: `Transfer ${transferResponse.transfer.transfer_reference} to ${recipientInfo?.name} has been created and will arrive within ${speedTier === 'express' ? '1-2 hours' : '1-2 business days'}.`,
+            description: `Transfer ${transferResponse.transfer.transfer_reference} to ${recipientInfo?.name} has been created and will arrive ${speedTier === 'express' ? 'instantly' : 'within 1-2 hours'}.`,
           });
           
           // Redirect to tracking page with transfer reference
@@ -265,7 +268,7 @@ export default function NewTransfer() {
         
         toast({
           title: "Transfer Initiated!",
-          description: `Your transfer to ${recipientInfo.name} is being processed and will arrive within ${speedTier === 'express' ? '1-2 hours' : '1-2 business days'}. Please add this recipient as a beneficiary for future transfers.`,
+          description: `Your transfer to ${recipientInfo.name} is being processed and will arrive ${speedTier === 'express' ? 'instantly' : 'within 1-2 hours'}. Please add this recipient as a beneficiary for future transfers.`,
         });
       }
     } catch (error) {
@@ -376,61 +379,33 @@ export default function NewTransfer() {
 
                 <Separator />
 
-                {/* Payment Method Selection */}
+                {/* Wallet Selection */}
                 <div className="space-y-4">
                   <h3 className="font-semibold">Payment Method</h3>
-                  <div className="grid gap-3">
-                    <label className="flex items-center gap-4 p-4 border-2 border-primary rounded-lg cursor-pointer bg-primary/5">
-                      <input 
-                        type="radio" 
-                        name="payment" 
-                        value="wallet"
-                        checked={paymentMethod === 'wallet'}
-                        onChange={(e) => setPaymentMethod(e.target.value as 'wallet')}
-                        className="w-4 h-4" 
-                      />
-                      <WalletIcon className="w-5 h-5 text-primary" />
-                      <div className="flex-1">
-                        <p className="font-medium">Pay from Wallet</p>
-                        <p className="text-sm text-muted-foreground">Use your wallet balance for instant transfers</p>
-                      </div>
-                    </label>
-                    <label className="flex items-center gap-4 p-4 border-2 border-border rounded-lg cursor-pointer hover:border-primary/50 transition-smooth">
-                      <input 
-                        type="radio" 
-                        name="payment" 
-                        value="card"
-                        checked={paymentMethod === 'card'}
-                        onChange={(e) => setPaymentMethod(e.target.value as 'card')}
-                        className="w-4 h-4" 
-                      />
-                      <CreditCard className="w-5 h-5 text-muted-foreground" />
-                      <div className="flex-1">
-                        <p className="font-medium">Pay with Card</p>
-                        <p className="text-sm text-muted-foreground">Use your credit/debit card</p>
-                      </div>
-                    </label>
+                  <div className="flex items-center gap-4 p-4 border-2 border-primary rounded-lg bg-primary/5">
+                    <WalletIcon className="w-5 h-5 text-primary" />
+                    <div className="flex-1">
+                      <p className="font-medium">Pay from Wallet</p>
+                      <p className="text-sm text-muted-foreground">Use your wallet balance for instant transfers</p>
+                    </div>
                   </div>
 
-                  {/* Wallet Selection */}
-                  {paymentMethod === 'wallet' && (
-                    <div className="space-y-2">
-                      <Label htmlFor="wallet">Select Wallet</Label>
-                      {wallets.length > 0 ? (
-                        <WalletSelector
-                          wallets={wallets}
-                          selectedWallet={selectedWallet}
-                          onWalletChange={setSelectedWallet}
-                          placeholder="Choose wallet to pay from"
-                        />
-                      ) : (
-                        <div className="p-4 border-2 border-dashed border-muted-foreground/25 rounded-lg text-center">
-                          <p className="text-sm text-muted-foreground">No wallets available</p>
-                          <p className="text-xs text-muted-foreground mt-1">Please create a wallet first</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="wallet">Select Wallet</Label>
+                    {wallets.length > 0 ? (
+                      <WalletSelector
+                        wallets={wallets}
+                        selectedWallet={selectedWallet}
+                        onWalletChange={setSelectedWallet}
+                        placeholder="Choose wallet to pay from"
+                      />
+                    ) : (
+                      <div className="p-4 border-2 border-dashed border-muted-foreground/25 rounded-lg text-center">
+                        <p className="text-sm text-muted-foreground">No wallets available</p>
+                        <p className="text-xs text-muted-foreground mt-1">Please create a wallet first</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <Separator />
@@ -576,7 +551,7 @@ export default function NewTransfer() {
                       />
                       <Zap className={`w-5 h-5 ${speedTier === 'express' ? 'text-primary' : 'text-muted-foreground'}`} />
                       <div className="flex-1">
-                        <p className="font-medium">Express (1-2 hours)</p>
+                        <p className="font-medium">Express (Instantly)</p>
                         <p className="text-sm text-muted-foreground">+ $9.99 fee</p>
                       </div>
                     </label>
@@ -595,7 +570,7 @@ export default function NewTransfer() {
                       />
                       <Clock className={`w-5 h-5 ${speedTier === 'standard' ? 'text-primary' : 'text-muted-foreground'}`} />
                       <div className="flex-1">
-                        <p className="font-medium">Standard (1-2 days)</p>
+                        <p className="font-medium">Standard (1-2 hours)</p>
                         <p className="text-sm text-muted-foreground">Standard fee</p>
                       </div>
                     </label>
@@ -653,27 +628,23 @@ export default function NewTransfer() {
               </Card>
 
               {/* Wallet Balance Display */}
-              {paymentMethod === 'wallet' && (
-                <>
-                  {selectedWallet ? (
-                    <WalletBalanceDisplay
-                      selectedWalletId={selectedWallet}
-                      wallets={wallets}
-                      transferAmount={parseFloat(amount) || 0}
-                      fees={fees?.total_fee || 0}
-                      currency={fromCurrency}
-                    />
-                  ) : (
-                    <Card className="shadow-card border-none">
-                      <CardHeader>
-                        <CardTitle>Wallet Balance</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-muted-foreground text-sm">Please select a wallet to view balance</p>
-                      </CardContent>
-                    </Card>
-                  )}
-                </>
+              {selectedWallet ? (
+                <WalletBalanceDisplay
+                  selectedWalletId={selectedWallet}
+                  wallets={wallets}
+                  transferAmount={parseFloat(amount) || 0}
+                  fees={fees?.total_fee || 0}
+                  currency={fromCurrency}
+                />
+              ) : (
+                <Card className="shadow-card border-none">
+                  <CardHeader>
+                    <CardTitle>Wallet Balance</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground text-sm">Please select a wallet to view balance</p>
+                  </CardContent>
+                </Card>
               )}
             </div>
 

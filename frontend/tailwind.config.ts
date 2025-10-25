@@ -71,6 +71,9 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      perspective: {
+        '1000': '1000px',
+      },
       keyframes: {
         "accordion-down": {
           from: {
@@ -165,6 +168,14 @@ export default {
             backgroundPosition: "0% 50%",
           },
         },
+        "shimmer": {
+          "0%": {
+            transform: "translateX(-100%) skewX(-12deg)",
+          },
+          "100%": {
+            transform: "translateX(200%) skewX(-12deg)",
+          },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -177,6 +188,7 @@ export default {
         "float": "float 3s ease-in-out infinite",
         "pulse-glow": "pulse-glow 2s ease-in-out infinite",
         "gradient-shift": "gradient-shift 3s ease infinite",
+        "shimmer": "shimmer 2s ease-in-out infinite",
       },
     },
   },

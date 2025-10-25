@@ -38,6 +38,7 @@ Route::prefix('exchange-rates')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
     
     Route::get('/user', function (Request $request) {
         return $request->user();
@@ -62,6 +63,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{id}/set-default', [App\Http\Controllers\Api\PaymentController::class, 'setDefault']);
     });
 
+    // Stripe routes
+    Route::prefix('stripe')->group(function () {
+        Route::post('/payment-intent', [App\Http\Controllers\Api\StripeController::class, 'createPaymentIntent']);
+        Route::post('/confirm-payment', [App\Http\Controllers\Api\StripeController::class, 'confirmPayment']);
+        Route::post('/setup-intent', [App\Http\Controllers\Api\StripeController::class, 'createSetupIntent']);
+        Route::post('/attach-payment-method', [App\Http\Controllers\Api\StripeController::class, 'attachPaymentMethod']);
+        Route::get('/transactions', [App\Http\Controllers\Api\StripeController::class, 'getTransactionHistory']);
+    });
+
     // Agent routes
     Route::prefix('agent')->group(function () {
         Route::get('/stores', [App\Http\Controllers\Api\AgentController::class, 'stores']);
@@ -72,6 +82,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Transfer routes
     Route::prefix('transfers')->group(function () {
+        Route::get('/dashboard', [App\Http\Controllers\Api\TransferController::class, 'dashboard']);
         Route::get('/', [App\Http\Controllers\Api\TransferController::class, 'index']);
         Route::get('/search', [App\Http\Controllers\Api\TransferController::class, 'search']);
         Route::get('/{id}', [App\Http\Controllers\Api\TransferController::class, 'show']);
@@ -86,7 +97,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/plans', [App\Http\Controllers\Api\SubscriptionController::class, 'plans']);
         Route::get('/current', [App\Http\Controllers\Api\SubscriptionController::class, 'current']);
         Route::get('/usage', [App\Http\Controllers\Api\SubscriptionController::class, 'usage']);
+        Route::get('/payment-methods', [App\Http\Controllers\Api\SubscriptionController::class, 'paymentMethods']);
         Route::post('/subscribe', [App\Http\Controllers\Api\SubscriptionController::class, 'subscribe']);
+        Route::post('/subscribe-with-payment', [App\Http\Controllers\Api\SubscriptionController::class, 'subscribeWithPayment']);
         Route::post('/cancel', [App\Http\Controllers\Api\SubscriptionController::class, 'cancel']);
     });
 
@@ -114,9 +127,21 @@ Route::middleware('auth:sanctum')->group(function () {
     // Admin routes
     Route::prefix('admin')->group(function () {
         Route::get('/dashboard', [App\Http\Controllers\Api\AdminController::class, 'dashboard']);
+        Route::get('/users', [App\Http\Controllers\Api\AdminController::class, 'getUsers']);
+        Route::post('/users/{id}/suspend', [App\Http\Controllers\Api\AdminController::class, 'suspendUser']);
+        Route::post('/users/{id}/unsuspend', [App\Http\Controllers\Api\AdminController::class, 'unsuspendUser']);
         Route::get('/wallet-transactions', [App\Http\Controllers\Api\AdminController::class, 'walletTransactions']);
         Route::get('/transfers', [App\Http\Controllers\Api\AdminController::class, 'getTransfers']);
         Route::put('/transfers/{id}/status', [App\Http\Controllers\Api\AdminController::class, 'updateTransferStatus']);
+        
+        // Agent management routes
+        Route::get('/agents', [App\Http\Controllers\Api\AdminController::class, 'getAgents']);
+        Route::get('/agents/performance-stats', [App\Http\Controllers\Api\AdminController::class, 'getAgentPerformanceStats']);
+        Route::get('/agents/{id}/statistics', [App\Http\Controllers\Api\AdminController::class, 'getAgentStatistics']);
+        Route::post('/agents/{id}/approve', [App\Http\Controllers\Api\AdminController::class, 'approveAgent']);
+        Route::post('/agents/{id}/reject', [App\Http\Controllers\Api\AdminController::class, 'rejectAgent']);
+        Route::post('/agents/{id}/suspend', [App\Http\Controllers\Api\AdminController::class, 'suspendAgent']);
+        Route::post('/agents/{id}/activate', [App\Http\Controllers\Api\AdminController::class, 'activateAgent']);
         
         // Configuration routes
         Route::get('/config', [App\Http\Controllers\Api\ConfigController::class, 'getConfig']);
