@@ -20,6 +20,7 @@ import TransactionHistory from "./pages/user/TransactionHistory";
 import Beneficiaries from "./pages/user/Beneficiaries";
 import AgentMap from "./pages/user/AgentMap";
 import Wallet from "./pages/user/Wallet";
+import Subscription from "./pages/user/Subscription";
 import Support from "./pages/Support";
 import Settings from "./pages/Settings";
 
@@ -102,6 +103,11 @@ const App = () => (
           <Route path="/user/agents" element={
             <ProtectedRoute requiredRole="user">
               <AgentMap />
+            </ProtectedRoute>
+          } />
+          <Route path="/user/subscription" element={
+            <ProtectedRoute requiredRole="user">
+              <Subscription />
             </ProtectedRoute>
           } />
           <Route path="/support" element={

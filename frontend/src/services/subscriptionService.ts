@@ -32,6 +32,18 @@ export interface MonthlyUsage {
   remaining_limit: number | null;
 }
 
+export interface PaymentMethod {
+  id: string;
+  type: string;
+  provider: string;
+  account_holder_name: string | null;
+  last4: string | null;
+  card_brand: string | null;
+  card_expiry_month: number | null;
+  card_expiry_year: number | null;
+  is_default: boolean;
+}
+
 class SubscriptionService {
   /**
    * Get user's current subscription plan
@@ -83,11 +95,35 @@ class SubscriptionService {
   }
 
   /**
+   * Get user's payment methods
+   */
+  async getPaymentMethods(): Promise<PaymentMethod[]> {
+    try {
+      const response = await apiClient.get('/subscription/payment-methods');
+      return response.data || [];
+    } catch (error) {
+      console.error('Failed to fetch payment methods:', error);
+      return [];
+    }
+  }
+
+  /**
    * Subscribe to a plan
    */
   async subscribe(planId: string): Promise<UserSubscription> {
     const response = await apiClient.post('/subscription/subscribe', {
       plan_id: planId
+    });
+    return response.data;
+  }
+
+  /**
+   * Subscribe to a plan with payment
+   */
+  async subscribeWithPayment(planId: string, paymentMethodId: string): Promise<UserSubscription> {
+    const response = await apiClient.post('/subscription/subscribe-with-payment', {
+      plan_id: planId,
+      payment_method_id: paymentMethodId
     });
     return response.data;
   }

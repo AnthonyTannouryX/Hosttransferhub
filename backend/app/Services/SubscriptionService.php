@@ -92,6 +92,16 @@ class SubscriptionService
         // Cancel any existing active subscription
         $this->cancel($user);
         
+        // Check if there's already an active subscription for this user
+        $existingActive = UserSubscription::where('user_id', $user->id)
+            ->where('status', 'active')
+            ->first();
+            
+        if ($existingActive) {
+            // Delete the existing active subscription to avoid constraint violation
+            $existingActive->delete();
+        }
+        
         // Create new subscription
         $subscription = UserSubscription::create([
             'user_id' => $user->id,
@@ -117,11 +127,26 @@ class SubscriptionService
      */
     public function cancel(User $user): void
     {
-        // Cancel active subscription
-        $user->activeSubscription?->update([
-            'status' => 'cancelled',
-            'auto_renew' => false
-        ]);
+        // Get the active subscription
+        $activeSubscription = $user->activeSubscription;
+        
+        if ($activeSubscription) {
+            // Check if there's already a cancelled subscription for this user
+            $existingCancelled = UserSubscription::where('user_id', $user->id)
+                ->where('status', 'cancelled')
+                ->first();
+            
+            if ($existingCancelled) {
+                // Delete the existing cancelled subscription to avoid constraint violation
+                $existingCancelled->delete();
+            }
+            
+            // Update the active subscription to cancelled
+            $activeSubscription->update([
+                'status' => 'cancelled',
+                'auto_renew' => false
+            ]);
+        }
 
         // Reset user to free plan
         $user->update([
@@ -148,6 +173,16 @@ class SubscriptionService
                 'subscription_status' => 'free',
                 'subscription_expires_at' => null
             ]);
+            return;
+        }
+
+        // Check if user already has an active subscription
+        $existingActive = UserSubscription::where('user_id', $user->id)
+            ->where('status', 'active')
+            ->first();
+            
+        if ($existingActive) {
+            // User already has an active subscription, don't create another one
             return;
         }
 

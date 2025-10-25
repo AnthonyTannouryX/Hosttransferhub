@@ -34,6 +34,7 @@ class User extends Authenticatable
         'subscription_status',
         'subscription_expires_at',
         'auto_renew',
+        'stripe_customer_id',
     ];
 
     protected $hidden = [
@@ -64,16 +65,6 @@ class User extends Authenticatable
         return $this->hasMany(AgentStore::class);
     }
 
-    public function sentTransfers(): HasMany
-    {
-        return $this->hasMany(Transfer::class, 'sender_id');
-    }
-
-    public function notifications(): HasMany
-    {
-        return $this->hasMany(Notification::class);
-    }
-
     // Subscription relationships
     public function currentPlan(): BelongsTo
     {
@@ -90,54 +81,16 @@ class User extends Authenticatable
         return $this->hasOne(UserSubscription::class)->where('status', 'active');
     }
 
-    public function monthlyUsage(): HasMany
-    {
-        return $this->hasMany(UserMonthlyUsage::class);
-    }
-
-    public function currentMonthUsage(): HasOne
-    {
-        return $this->hasOne(UserMonthlyUsage::class)
-                    ->where('month_year', now()->format('Y-m'));
-    }
-
     // Wallet relationships
     public function wallets(): HasMany
     {
         return $this->hasMany(Wallet::class);
     }
 
-    public function walletTransactions(): HasMany
-    {
-        return $this->hasMany(WalletTransaction::class);
-    }
-
     // Payment method relationships
     public function paymentMethods(): HasMany
     {
         return $this->hasMany(PaymentMethod::class);
-    }
-
-    public function defaultPaymentMethod(): HasOne
-    {
-        return $this->hasOne(PaymentMethod::class)->where('is_default', true);
-    }
-
-    // Agent commission relationships
-    public function agentCommissions(): HasMany
-    {
-        return $this->hasMany(AgentCommission::class, 'agent_store_id');
-    }
-
-    // Beneficiary relationships
-    public function beneficiaries(): HasMany
-    {
-        return $this->hasMany(Beneficiary::class);
-    }
-
-    public function beneficiaryOf(): HasMany
-    {
-        return $this->hasMany(Beneficiary::class, 'beneficiary_user_id');
     }
 
     // Subscription helper methods
@@ -151,37 +104,5 @@ class User extends Authenticatable
     {
         return $this->subscription_status === 'free' || 
                ($this->currentPlan && $this->currentPlan->isFree());
-    }
-
-    public function canMakeTransfer($amount): bool
-    {
-        if ($this->isOnFreePlan()) {
-            return true; // Free plan users can always try (will be checked at transfer time)
-        }
-
-        $currentUsage = $this->currentMonthUsage;
-        $planLimit = $this->currentPlan?->monthly_limit;
-
-        if ($planLimit === null) {
-            return true; // Unlimited plan
-        }
-
-        return ($currentUsage?->total_amount ?? 0) + $amount <= $planLimit;
-    }
-
-    public function getRemainingMonthlyLimit(): ?float
-    {
-        if ($this->isOnFreePlan()) {
-            return null;
-        }
-
-        $currentUsage = $this->currentMonthUsage;
-        $planLimit = $this->currentPlan?->monthly_limit;
-
-        if ($planLimit === null) {
-            return null; // Unlimited plan
-        }
-
-        return max(0, $planLimit - ($currentUsage?->total_amount ?? 0));
     }
 }

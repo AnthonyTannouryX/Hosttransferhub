@@ -17,6 +17,14 @@ class PaymentService
     }
 
     /**
+     * Get payment method by ID
+     */
+    public function getPaymentMethodById(string $id): ?PaymentMethod
+    {
+        return PaymentMethod::find($id);
+    }
+
+    /**
      * Get user's payment methods
      */
     public function getUserPaymentMethods(User $user): Collection

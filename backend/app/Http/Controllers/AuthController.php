@@ -262,6 +262,9 @@ class AuthController extends Controller
                     'status' => $user->status,
                     'email_verified' => $user->email_verified,
                     'admin_approved' => $user->admin_approved,
+                    'subscription_status' => $user->subscription_status,
+                    'subscription_expires_at' => $user->subscription_expires_at,
+                    'created_at' => $user->created_at,
                     'agent_store' => $user->user_type === 'agent' ? $user->agentStores()->first() : null,
                 ]
             ]);
@@ -269,6 +272,54 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to get user data',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'first_name' => 'nullable|string|max:255',
+                'last_name' => 'nullable|string|max:255',
+                'phone' => 'nullable|string|max:20',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            $user = $request->user();
+            $user->fill($validator->validated());
+            $user->save();
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Profile updated successfully',
+                'user' => [
+                    'id' => $user->id,
+                    'email' => $user->email,
+                    'first_name' => $user->first_name,
+                    'last_name' => $user->last_name,
+                    'phone' => $user->phone,
+                    'user_type' => $user->user_type,
+                    'status' => $user->status,
+                    'email_verified' => $user->email_verified,
+                    'admin_approved' => $user->admin_approved,
+                    'subscription_status' => $user->subscription_status,
+                    'subscription_expires_at' => $user->subscription_expires_at,
+                    'created_at' => $user->created_at,
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update profile',
                 'error' => $e->getMessage()
             ], 500);
         }

@@ -64,14 +64,14 @@ export const useAuth = (): AuthContextType => {
 
   const refreshUser = useCallback(async () => {
     try {
-      const response = await authApi.me();
-      if (response.success && response.data?.user) {
+      const response = await authApi.me() as { success: boolean; user: User; message?: string; error?: string };
+      if (response.success && response.user) {
         setAuthState(prev => ({
           ...prev,
-          user: response.data!.user,
+          user: response.user,
           isAuthenticated: true,
         }));
-        authUtils.saveAuthData(authUtils.getToken()!, response.data!.user);
+        authUtils.saveAuthData(authUtils.getToken()!, response.user);
       }
     } catch (error) {
       // Token might be invalid, logout

@@ -633,4 +633,64 @@ class TransferController extends Controller
             \Log::error('Failed to process wallet transactions for transfer ' . $transfer->id . ': ' . $e->getMessage());
         }
     }
+
+    /**
+     * Get user dashboard statistics
+     */
+    public function dashboard(Request $request): JsonResponse
+    {
+        try {
+            $user = auth()->user();
+            
+            // Get all user transfers with relationships
+            $transfers = Transfer::where('sender_id', $user->id)
+                ->with(['beneficiary.beneficiaryUser'])
+                ->get();
+            
+            // Calculate statistics
+            $totalTransferred = $transfers->sum('amount_sent');
+            $totalTransfers = $transfers->count();
+            $completedTransfers = $transfers->where('status', 'completed')->count();
+            $pendingTransfers = $transfers->where('status', 'pending')->count();
+            $processingTransfers = $transfers->where('status', 'processing')->count();
+            
+            // Get recent transfers
+            $recentTransfers = $transfers
+                ->sortByDesc('created_at')
+                ->take(5)
+                ->map(function ($transfer) {
+                    $beneficiary = $transfer->beneficiary;
+                    $beneficiaryUser = $beneficiary ? $beneficiary->beneficiaryUser : null;
+                    
+                    return [
+                        'id' => $transfer->id,
+                        'transfer_reference' => $transfer->transfer_reference,
+                        'amount_sent' => $transfer->amount_sent,
+                        'currency_sent' => $transfer->currency_sent,
+                        'status' => $transfer->status,
+                        'speed_tier' => $transfer->speed_tier,
+                        'beneficiary_name' => $beneficiaryUser ? $beneficiaryUser->first_name . ' ' . $beneficiaryUser->last_name : ($beneficiary ? $beneficiary->name : 'Unknown'),
+                        'created_at' => $transfer->created_at->format('Y-m-d H:i:s'),
+                    ];
+                });
+
+            return response()->json([
+                'success' => true,
+                'statistics' => [
+                    'total_transferred' => $totalTransferred,
+                    'total_transfers' => $totalTransfers,
+                    'completed_transfers' => $completedTransfers,
+                    'pending_transfers' => $pendingTransfers,
+                    'processing_transfers' => $processingTransfers,
+                ],
+                'recent_transfers' => $recentTransfers,
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch dashboard statistics: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
 }

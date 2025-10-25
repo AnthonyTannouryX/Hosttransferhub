@@ -72,18 +72,14 @@ class WalletService {
    * Get all user wallets
    */
   async getWallets(): Promise<Wallet[]> {
-    console.log('🔍 WalletService: Getting wallets...');
     try {
       const response = await apiClient.get('/wallet');
-      console.log('📥 WalletService: Raw response:', response);
       
       // Fix: Use response.wallets instead of response.data
       const wallets = response.wallets || [];
-      console.log('💰 WalletService: Wallets array:', wallets);
       
       // Convert string balances to numbers and ensure all fields are properly typed
       const processedWallets = wallets.map((wallet: any) => {
-        console.log('💰 WalletService: Processing wallet:', wallet.currency, 'balance:', wallet.balance);
         return {
           ...wallet,
           balance: parseFloat(wallet.balance) || 0,
@@ -93,15 +89,9 @@ class WalletService {
         };
       });
       
-      console.log('✅ WalletService: Processed wallets:', processedWallets);
       return processedWallets;
     } catch (error) {
-      console.error('❌ WalletService: Failed to fetch wallets:', error);
-      console.error('❌ WalletService: Error details:', error);
-      if (error instanceof Error) {
-        console.error('❌ WalletService: Error message:', error.message);
-        console.error('❌ WalletService: Error stack:', error.stack);
-      }
+      console.error('Failed to fetch wallets:', error);
       return [];
     }
   }
@@ -169,27 +159,19 @@ class WalletService {
    * Get wallet transaction history
    */
   async getTransactions(walletId?: string, limit: number = 50): Promise<WalletTransaction[]> {
-    console.log('🔍 WalletService: Getting transactions...');
     try {
-      console.log('📡 WalletService: Fetching transactions from API...');
       const params: any = { limit };
       if (walletId) {
         params.wallet_id = walletId;
       }
       
       const response = await apiClient.get('/wallet/transactions', { params });
-      console.log('📥 WalletService: Transactions API response:', response);
       
       // Fix: Use response.transactions instead of response.data
       const transactions = response.transactions || [];
-      console.log('📊 WalletService: Transactions array:', transactions);
       return transactions;
     } catch (error) {
-      console.error('❌ WalletService: Failed to fetch transactions:', error);
-      if (error instanceof Error) {
-        console.error('❌ WalletService: Error message:', error.message);
-        console.error('❌ WalletService: Error stack:', error.stack);
-      }
+      console.error('Failed to fetch transactions:', error);
       return [];
     }
   }

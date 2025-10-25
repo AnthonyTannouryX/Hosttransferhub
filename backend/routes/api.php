@@ -38,6 +38,7 @@ Route::prefix('exchange-rates')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
     
     Route::get('/user', function (Request $request) {
         return $request->user();
@@ -62,6 +63,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{id}/set-default', [App\Http\Controllers\Api\PaymentController::class, 'setDefault']);
     });
 
+    // Stripe routes
+    Route::prefix('stripe')->group(function () {
+        Route::post('/payment-intent', [App\Http\Controllers\Api\StripeController::class, 'createPaymentIntent']);
+        Route::post('/confirm-payment', [App\Http\Controllers\Api\StripeController::class, 'confirmPayment']);
+        Route::post('/setup-intent', [App\Http\Controllers\Api\StripeController::class, 'createSetupIntent']);
+        Route::post('/attach-payment-method', [App\Http\Controllers\Api\StripeController::class, 'attachPaymentMethod']);
+        Route::get('/transactions', [App\Http\Controllers\Api\StripeController::class, 'getTransactionHistory']);
+    });
+
     // Agent routes
     Route::prefix('agent')->group(function () {
         Route::get('/stores', [App\Http\Controllers\Api\AgentController::class, 'stores']);
@@ -72,6 +82,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Transfer routes
     Route::prefix('transfers')->group(function () {
+        Route::get('/dashboard', [App\Http\Controllers\Api\TransferController::class, 'dashboard']);
         Route::get('/', [App\Http\Controllers\Api\TransferController::class, 'index']);
         Route::get('/search', [App\Http\Controllers\Api\TransferController::class, 'search']);
         Route::get('/{id}', [App\Http\Controllers\Api\TransferController::class, 'show']);
@@ -86,7 +97,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/plans', [App\Http\Controllers\Api\SubscriptionController::class, 'plans']);
         Route::get('/current', [App\Http\Controllers\Api\SubscriptionController::class, 'current']);
         Route::get('/usage', [App\Http\Controllers\Api\SubscriptionController::class, 'usage']);
+        Route::get('/payment-methods', [App\Http\Controllers\Api\SubscriptionController::class, 'paymentMethods']);
         Route::post('/subscribe', [App\Http\Controllers\Api\SubscriptionController::class, 'subscribe']);
+        Route::post('/subscribe-with-payment', [App\Http\Controllers\Api\SubscriptionController::class, 'subscribeWithPayment']);
         Route::post('/cancel', [App\Http\Controllers\Api\SubscriptionController::class, 'cancel']);
     });
 

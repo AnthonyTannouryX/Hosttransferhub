@@ -16,6 +16,8 @@ export default function AdminDashboard() {
   const [walletTransactions, setWalletTransactions] = useState<any[]>([]);
   const [loadingWallet, setLoadingWallet] = useState(true);
   const [balanceVisible, setBalanceVisible] = useState(false);
+  const [statistics, setStatistics] = useState<any>(null);
+  const [systemHealth, setSystemHealth] = useState<any>(null);
   const { toast } = useToast();
 
   // Get personalized greeting based on time of day
@@ -46,12 +48,7 @@ export default function AdminDashboard() {
     { id: "3", type: "transaction", name: "Transfer #TH2024005678", location: "$5,000 to Canada", submitted: "6 hours ago" },
   ];
 
-  const systemHealth = {
-    uptime: "99.9%",
-    responseTime: "45ms",
-    activeUsers: "2,847",
-    serverLoad: "23%"
-  };
+  // Remove the hardcoded systemHealth object since we're getting it from API
 
   // Load wallet data
   useEffect(() => {
@@ -77,6 +74,20 @@ export default function AdminDashboard() {
         setWalletData(dashboardResponse);
       } else {
         console.warn('⚠️ AdminDashboard: No wallet data in dashboard response');
+      }
+      
+      if (dashboardResponse && dashboardResponse.statistics) {
+        console.log('✅ AdminDashboard: Setting statistics:', dashboardResponse.statistics);
+        setStatistics(dashboardResponse.statistics);
+      } else {
+        console.warn('⚠️ AdminDashboard: No statistics in dashboard response');
+      }
+      
+      if (dashboardResponse && dashboardResponse.system_health) {
+        console.log('✅ AdminDashboard: Setting system health:', dashboardResponse.system_health);
+        setSystemHealth(dashboardResponse.system_health);
+      } else {
+        console.warn('⚠️ AdminDashboard: No system health in dashboard response');
       }
       
       if (transactionsResponse && transactionsResponse.transactions) {
@@ -141,30 +152,42 @@ export default function AdminDashboard() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
           <StatCard
             title="Total Users"
-            value="12,458"
+            value={statistics ? statistics.total_users?.toLocaleString() || '0' : '0'}
             icon={Users}
-            trend={{ value: "8% from last month", isPositive: true }}
+            trend={{ 
+              value: statistics ? `${statistics.active_users || 0} active` : '0 active', 
+              isPositive: true 
+            }}
             variant="default"
           />
           <StatCard
             title="Active Agents"
-            value="847"
+            value={statistics ? statistics.agent_users?.toLocaleString() || '0' : '0'}
             icon={Building2}
-            trend={{ value: "12 new this week", isPositive: true }}
+            trend={{ 
+              value: statistics ? `${statistics.pending_users || 0} pending approval` : '0 pending', 
+              isPositive: true 
+            }}
             variant="success"
           />
           <StatCard
             title="Transactions (24h)"
-            value="3,247"
+            value={statistics ? statistics.transfers_24h?.toLocaleString() || '0' : '0'}
             icon={ArrowLeftRight}
-            trend={{ value: "15% increase", isPositive: true }}
+            trend={{ 
+              value: statistics ? `${statistics.transfers_24h_completed || 0} completed` : '0 completed', 
+              isPositive: true 
+            }}
             variant="default"
           />
           <StatCard
             title="Total Revenue"
-            value="$487,230"
+            value={statistics ? `$${statistics.total_revenue?.toLocaleString() || '0'}` : '$0'}
             icon={DollarSign}
-            trend={{ value: "22% from last month", isPositive: true }}
+            trend={{ 
+              value: statistics ? `${statistics.revenue_growth_percentage || 0}% from last month` : '0% from last month', 
+              isPositive: (statistics?.revenue_growth_percentage || 0) >= 0 
+            }}
             variant="success"
           />
         </div>
@@ -218,11 +241,11 @@ export default function AdminDashboard() {
                     <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                       <div>
                         <p className="text-sm text-muted-foreground">Total Fees Collected</p>
-                        <p className="text-lg font-semibold">${walletData.statistics.total_fees_collected || '0.00'}</p>
+                        <p className="text-lg font-semibold">${walletData.statistics.total_fees_collected?.toLocaleString() || '0.00'}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Completed Transfers</p>
-                        <p className="text-lg font-semibold">{walletData.statistics.completed_transfers || 0}</p>
+                        <p className="text-sm text-muted-foreground">Total Revenue (Balance)</p>
+                        <p className="text-lg font-semibold">${walletData.statistics.total_revenue?.toLocaleString() || '0.00'}</p>
                       </div>
                     </div>
                   )}
@@ -296,19 +319,39 @@ export default function AdminDashboard() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Uptime</span>
-                  <Badge variant="outline" className="bg-success/10 text-success">{systemHealth.uptime}</Badge>
+                  <Badge variant="outline" className="bg-success/10 text-success">
+                    {systemHealth ? systemHealth.uptime : '99.9%'}
+                  </Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Response Time</span>
-                  <span className="font-medium">{systemHealth.responseTime}</span>
+                  <span className="font-medium">
+                    {systemHealth ? systemHealth.response_time : '45ms'}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Active Users</span>
-                  <span className="font-medium">{systemHealth.activeUsers}</span>
+                  <span className="font-medium">
+                    {systemHealth ? systemHealth.active_users?.toLocaleString() : '0'}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Server Load</span>
-                  <span className="font-medium">{systemHealth.serverLoad}</span>
+                  <span className="font-medium">
+                    {systemHealth ? systemHealth.server_load : '23%'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">DB Connections</span>
+                  <span className="font-medium">
+                    {systemHealth ? systemHealth.database_connections : '0'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Cache Hit Rate</span>
+                  <span className="font-medium">
+                    {systemHealth ? systemHealth.cache_hit_rate : '95%'}
+                  </span>
                 </div>
               </div>
             </CardContent>
