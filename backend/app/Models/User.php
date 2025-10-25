@@ -65,6 +65,11 @@ class User extends Authenticatable
         return $this->hasMany(AgentStore::class);
     }
 
+    public function agentStore(): HasOne
+    {
+        return $this->hasOne(AgentStore::class);
+    }
+
     // Subscription relationships
     public function currentPlan(): BelongsTo
     {

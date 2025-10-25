@@ -88,6 +88,62 @@ export interface UpdateTransferStatusResponse {
   };
 }
 
+export interface AdminUser {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  status: string;
+  email_verified: boolean;
+  created_at: string;
+  updated_at: string;
+  user_type: string;
+}
+
+export interface AdminAgent {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  status: string;
+  admin_approved: boolean;
+  email_verified: boolean;
+  created_at: string;
+  updated_at: string;
+  store?: {
+    id: string;
+    store_name: string;
+    address: string;
+    city: string;
+    country: string;
+    phone: string;
+    opening_hours?: any;
+    status: string;
+    created_at: string;
+  };
+}
+
+export interface AdminUsersResponse {
+  success: boolean;
+  users: AdminUser[];
+  pagination: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+  statistics: {
+    total: number;
+    active: number;
+    suspended: number;
+    pending: number;
+    verified: number;
+    unverified: number;
+  };
+}
+
 export class AdminService {
   /**
    * Get admin dashboard data
@@ -214,5 +270,235 @@ export class AdminService {
   }> {
     const response = await apiClient.get('/admin/processing-modes');
     return response as any;
+  }
+
+  /**
+   * Get personal users for admin management
+   */
+  static async getUsers(params?: {
+    search?: string;
+    status?: string;
+    verification?: string;
+    sort_by?: string;
+    sort_order?: string;
+    per_page?: number;
+  }): Promise<AdminUsersResponse> {
+    console.log('🔍 AdminService: Getting users...', params);
+    try {
+      const response = await apiClient.get('/admin/users', { params });
+      console.log('✅ AdminService: Users received:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to get users:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Suspend a user
+   */
+  static async suspendUser(userId: string): Promise<{
+    success: boolean;
+    message: string;
+    user?: {
+      id: string;
+      name: string;
+      email: string;
+      status: string;
+    };
+  }> {
+    console.log('🔍 AdminService: Suspending user...', userId);
+    try {
+      const response = await apiClient.post(`/admin/users/${userId}/suspend`);
+      console.log('✅ AdminService: User suspended:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to suspend user:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Unsuspend a user
+   */
+  static async unsuspendUser(userId: string): Promise<{
+    success: boolean;
+    message: string;
+    user?: {
+      id: string;
+      name: string;
+      email: string;
+      status: string;
+    };
+  }> {
+    console.log('🔍 AdminService: Unsuspending user...', userId);
+    try {
+      const response = await apiClient.post(`/admin/users/${userId}/unsuspend`);
+      console.log('✅ AdminService: User unsuspended:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to unsuspend user:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get agents for admin management
+   */
+  static async getAgents(params?: {
+    search?: string;
+    status?: string;
+    approval?: string;
+    sort_by?: string;
+    sort_order?: string;
+    per_page?: number;
+  }): Promise<{
+    success: boolean;
+    agents: AdminAgent[];
+    pagination: {
+      current_page: number;
+      last_page: number;
+      per_page: number;
+      total: number;
+    };
+    statistics: {
+      total: number;
+      active: number;
+      pending: number;
+      approved: number;
+      suspended: number;
+    };
+  }> {
+    console.log('🔍 AdminService: Getting agents...', params);
+    try {
+      const response = await apiClient.get('/admin/agents', { params });
+      console.log('✅ AdminService: Agents received:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to get agents:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Approve an agent
+   */
+  static async approveAgent(agentId: string): Promise<{
+    success: boolean;
+    message: string;
+    agent?: {
+      id: string;
+      name: string;
+      email: string;
+      status: string;
+      admin_approved: boolean;
+    };
+  }> {
+    console.log('🔍 AdminService: Approving agent...', agentId);
+    try {
+      const response = await apiClient.post(`/admin/agents/${agentId}/approve`);
+      console.log('✅ AdminService: Agent approved:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to approve agent:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Reject an agent
+   */
+  static async rejectAgent(agentId: string): Promise<{
+    success: boolean;
+    message: string;
+    agent?: {
+      id: string;
+      name: string;
+      email: string;
+      status: string;
+      admin_approved: boolean;
+    };
+  }> {
+    console.log('🔍 AdminService: Rejecting agent...', agentId);
+    try {
+      const response = await apiClient.post(`/admin/agents/${agentId}/reject`);
+      console.log('✅ AdminService: Agent rejected:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to reject agent:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Suspend an agent
+   */
+  static async suspendAgent(agentId: string): Promise<{
+    success: boolean;
+    message: string;
+    agent?: {
+      id: string;
+      name: string;
+      email: string;
+      status: string;
+    };
+  }> {
+    console.log('🔍 AdminService: Suspending agent...', agentId);
+    try {
+      const response = await apiClient.post(`/admin/agents/${agentId}/suspend`);
+      console.log('✅ AdminService: Agent suspended:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to suspend agent:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Activate an agent
+   */
+  static async activateAgent(agentId: string): Promise<{
+    success: boolean;
+    message: string;
+    agent?: {
+      id: string;
+      name: string;
+      email: string;
+      status: string;
+    };
+  }> {
+    console.log('🔍 AdminService: Activating agent...', agentId);
+    try {
+      const response = await apiClient.post(`/admin/agents/${agentId}/activate`);
+      console.log('✅ AdminService: Agent activated:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to activate agent:', error);
+      throw error;
+    }
+  }
+
+  static async getAgentStatistics(agentId: string) {
+    console.log('🔍 AdminService: Fetching agent statistics...', agentId);
+    try {
+      const response = await apiClient.get(`/admin/agents/${agentId}/statistics`);
+      console.log('✅ AdminService: Agent statistics fetched:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to fetch agent statistics:', error);
+      throw error;
+    }
+  }
+
+  static async getAgentPerformanceStats() {
+    console.log('🔍 AdminService: Fetching agent performance statistics...');
+    try {
+      const response = await apiClient.get('/admin/agents/performance-stats');
+      console.log('✅ AdminService: Agent performance statistics fetched:', response);
+      return response as any;
+    } catch (error) {
+      console.error('❌ AdminService: Failed to fetch agent performance statistics:', error);
+      throw error;
+    }
   }
 }

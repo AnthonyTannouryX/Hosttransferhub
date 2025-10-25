@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeftRight, Mail, Eye, EyeOff, User, Building2 } from "lucide-react";
+import { ArrowLeftRight, Mail, Eye, EyeOff, User, Building2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,12 +11,22 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { RegisterData, LoginData } from "@/services/authApi";
 import { PasswordStrengthIndicator } from "@/components/PasswordStrengthIndicator";
+import OpeningHoursSelector, { OpeningHours } from "@/components/OpeningHoursSelector";
 
 export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
   const [userType, setUserType] = useState<"personal" | "agent">("personal");
   const [activeTab, setActiveTab] = useState<"signin" | "signup">("signin");
   const [signupPassword, setSignupPassword] = useState("");
+  const [openingHours, setOpeningHours] = useState<OpeningHours>({
+    monday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
+    tuesday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
+    wednesday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
+    thursday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
+    friday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
+    saturday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
+    sunday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -77,6 +87,7 @@ export default function Auth() {
           address: formData.get('address') as string,
           city: formData.get('city') as string,
           country: formData.get('country') as string,
+          opening_hours: openingHours,
         }),
       };
       
@@ -323,6 +334,19 @@ export default function Auth() {
                                 <Input id="country" name="country" placeholder="USA" className="h-11" required />
                               </div>
                             </div>
+                          </div>
+                        )}
+                        
+                        {userType === "agent" && (
+                          <div className="space-y-4 p-4 bg-white rounded-lg border border-gray-200">
+                            <h6 className="font-semibold text-gray-900 flex items-center gap-2">
+                              <Clock className="w-4 h-4 text-green-600" />
+                              Store Opening Hours
+                            </h6>
+                            <OpeningHoursSelector
+                              value={openingHours}
+                              onChange={setOpeningHours}
+                            />
                           </div>
                         )}
                         

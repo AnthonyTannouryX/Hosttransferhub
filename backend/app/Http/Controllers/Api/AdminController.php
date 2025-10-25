@@ -8,11 +8,18 @@ use App\Models\Wallet;
 use App\Models\Transfer;
 use App\Models\WalletTransaction;
 use App\Services\TransferProcessingService;
+use App\Services\AuthService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
 class AdminController extends Controller
 {
+    protected $authService;
+
+    public function __construct(AuthService $authService)
+    {
+        $this->authService = $authService;
+    }
     /**
      * Get admin dashboard data
      */
@@ -499,6 +506,659 @@ class AdminController extends Controller
 
         } catch (\Exception $e) {
             \Log::error('Failed to process wallet transactions for transfer ' . $transfer->id . ': ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Get personal users for admin management
+     */
+    public function getUsers(Request $request): JsonResponse
+    {
+        try {
+            $user = $request->user();
+            
+            // Check if user is admin
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            // Get filters from request
+            $filters = [
+                'search' => $request->get('search'),
+                'status' => $request->get('status', 'all'),
+                'verification' => $request->get('verification', 'all'),
+                'sort_by' => $request->get('sort_by', 'created_at'),
+                'sort_order' => $request->get('sort_order', 'desc'),
+                'per_page' => $request->get('per_page', 20),
+            ];
+
+            $result = $this->authService->getPersonalUsers($filters);
+
+            if (!$result['success']) {
+                return response()->json($result, 500);
+            }
+
+            return response()->json($result);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch users',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Suspend a user
+     */
+    public function suspendUser(Request $request, string $id): JsonResponse
+    {
+        try {
+            $user = $request->user();
+            
+            // Check if user is admin
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            $result = $this->authService->suspendUser($id);
+
+            if ($result['success']) {
+                return response()->json($result);
+            } else {
+                return response()->json($result, 400);
+            }
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to suspend user',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Unsuspend a user
+     */
+    public function unsuspendUser(Request $request, string $id): JsonResponse
+    {
+        try {
+            $user = $request->user();
+            
+            // Check if user is admin
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            $result = $this->authService->unsuspendUser($id);
+
+            if ($result['success']) {
+                return response()->json($result);
+            } else {
+                return response()->json($result, 400);
+            }
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to unsuspend user',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get all agents for admin management
+     */
+    public function getAgents(Request $request)
+    {
+        try {
+            $user = $request->user();
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            $search = $request->get('search', '');
+            $status = $request->get('status', 'all');
+            $approval = $request->get('approval', 'all');
+            $sortBy = $request->get('sort_by', 'created_at');
+            $sortOrder = $request->get('sort_order', 'desc');
+            $perPage = $request->get('per_page', 15);
+
+            $query = \App\Models\User::with(['agentStores'])
+                ->where('user_type', 'agent');
+
+            // Apply search filter
+            if ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('first_name', 'like', "%{$search}%")
+                      ->orWhere('last_name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%")
+                      ->orWhere('phone', 'like', "%{$search}%");
+                });
+            }
+
+            // Apply status filter
+            if ($status !== 'all') {
+                $query->where('status', $status);
+            }
+
+            // Apply approval filter
+            if ($approval !== 'all') {
+                $query->where('admin_approved', $approval === 'approved');
+            }
+
+            // Apply sorting
+            $query->orderBy($sortBy, $sortOrder);
+
+            $agents = $query->paginate($perPage);
+
+            // Transform the data
+            $transformedAgents = collect($agents->items())->map(function ($agent) {
+                $store = $agent->agentStores->first();
+                return [
+                    'id' => $agent->id,
+                    'first_name' => $agent->first_name,
+                    'last_name' => $agent->last_name,
+                    'email' => $agent->email,
+                    'phone' => $agent->phone,
+                    'status' => $agent->status,
+                    'admin_approved' => $agent->admin_approved,
+                    'email_verified' => $agent->email_verified,
+                    'created_at' => $agent->created_at,
+                    'updated_at' => $agent->updated_at,
+                    'store' => $store ? [
+                        'id' => $store->id,
+                        'store_name' => $store->store_name,
+                        'address' => $store->address,
+                        'city' => $store->city,
+                        'country' => $store->country,
+                        'phone' => $store->phone,
+                        'opening_hours' => $store->opening_hours,
+                        'status' => $store->status,
+                        'created_at' => $store->created_at,
+                    ] : null,
+                ];
+            });
+
+            // Calculate statistics
+            $totalAgents = \App\Models\User::where('user_type', 'agent')->count();
+            $activeAgents = \App\Models\User::where('user_type', 'agent')->where('status', 'active')->count();
+            $pendingAgents = \App\Models\User::where('user_type', 'agent')->where('status', 'pending')->count();
+            $approvedAgents = \App\Models\User::where('user_type', 'agent')->where('admin_approved', true)->count();
+            $suspendedAgents = \App\Models\User::where('user_type', 'agent')->where('status', 'suspended')->count();
+
+            return response()->json([
+                'success' => true,
+                'agents' => $transformedAgents,
+                'pagination' => [
+                    'current_page' => $agents->currentPage(),
+                    'last_page' => $agents->lastPage(),
+                    'per_page' => $agents->perPage(),
+                    'total' => $agents->total(),
+                ],
+                'statistics' => [
+                    'total' => $totalAgents,
+                    'active' => $activeAgents,
+                    'pending' => $pendingAgents,
+                    'approved' => $approvedAgents,
+                    'suspended' => $suspendedAgents,
+                ],
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch agents',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Approve an agent
+     */
+    public function approveAgent($id)
+    {
+        try {
+            $user = request()->user();
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            $agent = \App\Models\User::where('id', $id)
+                ->where('user_type', 'agent')
+                ->first();
+
+            if (!$agent) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Agent not found',
+                ], 404);
+            }
+
+            $agent->update([
+                'admin_approved' => true,
+                'status' => 'active',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Agent approved successfully',
+                'agent' => [
+                    'id' => $agent->id,
+                    'name' => $agent->first_name . ' ' . $agent->last_name,
+                    'email' => $agent->email,
+                    'status' => $agent->status,
+                    'admin_approved' => $agent->admin_approved,
+                ],
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to approve agent',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Reject an agent
+     */
+    public function rejectAgent($id)
+    {
+        try {
+            $user = request()->user();
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            $agent = \App\Models\User::where('id', $id)
+                ->where('user_type', 'agent')
+                ->first();
+
+            if (!$agent) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Agent not found',
+                ], 404);
+            }
+
+            $agent->update([
+                'admin_approved' => false,
+                'status' => 'inactive',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Agent rejected successfully',
+                'agent' => [
+                    'id' => $agent->id,
+                    'name' => $agent->first_name . ' ' . $agent->last_name,
+                    'email' => $agent->email,
+                    'status' => $agent->status,
+                    'admin_approved' => $agent->admin_approved,
+                ],
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to reject agent',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Suspend an agent
+     */
+    public function suspendAgent($id)
+    {
+        try {
+            $user = request()->user();
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            $agent = \App\Models\User::where('id', $id)
+                ->where('user_type', 'agent')
+                ->first();
+
+            if (!$agent) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Agent not found',
+                ], 404);
+            }
+
+            $agent->update(['status' => 'suspended']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Agent suspended successfully',
+                'agent' => [
+                    'id' => $agent->id,
+                    'name' => $agent->first_name . ' ' . $agent->last_name,
+                    'email' => $agent->email,
+                    'status' => $agent->status,
+                ],
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to suspend agent',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Activate an agent
+     */
+    public function activateAgent($id)
+    {
+        try {
+            $user = request()->user();
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            $agent = \App\Models\User::where('id', $id)
+                ->where('user_type', 'agent')
+                ->first();
+
+            if (!$agent) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Agent not found',
+                ], 404);
+            }
+
+            $agent->update(['status' => 'active']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Agent activated successfully',
+                'agent' => [
+                    'id' => $agent->id,
+                    'name' => $agent->first_name . ' ' . $agent->last_name,
+                    'email' => $agent->email,
+                    'status' => $agent->status,
+                ],
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to activate agent',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function getAgentStatistics($id)
+    {
+        try {
+            $user = request()->user();
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            $agent = \App\Models\User::where('id', $id)
+                ->where('user_type', 'agent')
+                ->with('agentStore')
+                ->first();
+
+            if (!$agent) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Agent not found',
+                ], 404);
+            }
+
+            // Get agent store
+            $agentStore = $agent->agentStore;
+            if (!$agentStore) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Agent store not found',
+                ], 404);
+            }
+
+            // Get transfer statistics
+            $transferStats = \App\Models\Transfer::where('agent_store_id', $agentStore->id)
+                ->selectRaw('
+                    COUNT(*) as total_transfers,
+                    COUNT(CASE WHEN status = ? THEN 1 END) as completed_transfers,
+                    COUNT(CASE WHEN status = ? THEN 1 END) as pending_transfers,
+                    COUNT(CASE WHEN status = ? THEN 1 END) as failed_transfers,
+                    SUM(CASE WHEN status = ? THEN amount_sent ELSE 0 END) as total_volume_sent,
+                    SUM(CASE WHEN status = ? THEN amount_received ELSE 0 END) as total_volume_received,
+                    SUM(CASE WHEN status = ? THEN transfer_fee ELSE 0 END) as total_fees_collected
+                ', ['completed', 'pending', 'failed', 'completed', 'completed', 'completed'])
+                ->first();
+
+            // Get commission statistics
+            $commissionStats = \App\Models\AgentCommission::where('agent_store_id', $agentStore->id)
+                ->selectRaw('
+                    COUNT(*) as total_commissions,
+                    COUNT(CASE WHEN status = ? THEN 1 END) as paid_commissions,
+                    COUNT(CASE WHEN status = ? THEN 1 END) as pending_commissions,
+                    COUNT(CASE WHEN status = ? THEN 1 END) as cancelled_commissions,
+                    SUM(CASE WHEN status = ? THEN commission_amount ELSE 0 END) as total_commission_earned,
+                    SUM(CASE WHEN status = ? THEN commission_amount ELSE 0 END) as pending_commission_amount,
+                    AVG(commission_rate) as average_commission_rate
+                ', ['paid', 'pending', 'cancelled', 'paid', 'pending'])
+                ->first();
+
+            // Get recent activity (last 30 days)
+            $recentTransfers = \App\Models\Transfer::where('agent_store_id', $agentStore->id)
+                ->where('created_at', '>=', now()->subDays(30))
+                ->count();
+
+            $recentCommissions = \App\Models\AgentCommission::where('agent_store_id', $agentStore->id)
+                ->where('created_at', '>=', now()->subDays(30))
+                ->sum('commission_amount');
+
+            // Get performance metrics
+            $completionRate = $transferStats->total_transfers > 0 
+                ? round(($transferStats->completed_transfers / $transferStats->total_transfers) * 100, 2)
+                : 0;
+
+            $averageTransferAmount = $transferStats->completed_transfers > 0
+                ? round($transferStats->total_volume_sent / $transferStats->completed_transfers, 2)
+                : 0;
+
+            return response()->json([
+                'success' => true,
+                'statistics' => [
+                    'transfers' => [
+                        'total' => (int) $transferStats->total_transfers,
+                        'completed' => (int) $transferStats->completed_transfers,
+                        'pending' => (int) $transferStats->pending_transfers,
+                        'failed' => (int) $transferStats->failed_transfers,
+                        'completion_rate' => $completionRate,
+                        'total_volume_sent' => (float) $transferStats->total_volume_sent,
+                        'total_volume_received' => (float) $transferStats->total_volume_received,
+                        'total_fees_collected' => (float) $transferStats->total_fees_collected,
+                        'average_transfer_amount' => $averageTransferAmount,
+                    ],
+                    'commissions' => [
+                        'total' => (int) $commissionStats->total_commissions,
+                        'paid' => (int) $commissionStats->paid_commissions,
+                        'pending' => (int) $commissionStats->pending_commissions,
+                        'cancelled' => (int) $commissionStats->cancelled_commissions,
+                        'total_earned' => (float) $commissionStats->total_commission_earned,
+                        'pending_amount' => (float) $commissionStats->pending_commission_amount,
+                        'average_rate' => (float) $commissionStats->average_commission_rate,
+                    ],
+                    'recent_activity' => [
+                        'transfers_last_30_days' => $recentTransfers,
+                        'commissions_last_30_days' => (float) $recentCommissions,
+                    ],
+                    'performance' => [
+                        'completion_rate' => $completionRate,
+                        'average_transfer_amount' => $averageTransferAmount,
+                        'total_volume_processed' => (float) $transferStats->total_volume_sent,
+                        'total_commissions_earned' => (float) $commissionStats->total_commission_earned,
+                    ]
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Failed to fetch agent statistics', [
+                'agent_id' => $id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch agent statistics',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function getAgentPerformanceStats()
+    {
+        try {
+            $user = request()->user();
+            if ($user->user_type !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Access denied. Admin privileges required.',
+                ], 403);
+            }
+
+            // Get all active agents with their stores
+            $activeAgents = \App\Models\User::where('user_type', 'agent')
+                ->where('status', 'active')
+                ->where('admin_approved', true)
+                ->with('agentStore')
+                ->get();
+
+            $totalTransfers = 0;
+            $completedTransfers = 0;
+            $totalVolumeProcessed = 0;
+            $totalCommissionsEarned = 0;
+            $agentStats = [];
+
+            foreach ($activeAgents as $agent) {
+                if (!$agent->agentStore) continue;
+
+                $storeId = $agent->agentStore->id;
+
+                // Get transfer statistics for this agent
+                $transferStats = \App\Models\Transfer::where('agent_store_id', $storeId)
+                    ->selectRaw('
+                        COUNT(*) as total_transfers,
+                        COUNT(CASE WHEN status = ? THEN 1 END) as completed_transfers,
+                        SUM(CASE WHEN status = ? THEN amount_sent ELSE 0 END) as volume_processed
+                    ', ['completed', 'completed'])
+                    ->first();
+
+                // Get commission statistics for this agent
+                $commissionStats = \App\Models\AgentCommission::where('agent_store_id', $storeId)
+                    ->selectRaw('
+                        SUM(CASE WHEN status = ? THEN commission_amount ELSE 0 END) as commissions_earned
+                    ', ['paid'])
+                    ->first();
+
+                $agentTransfers = $transferStats->total_transfers ?? 0;
+                $agentCompleted = $transferStats->completed_transfers ?? 0;
+                $agentVolume = $transferStats->volume_processed ?? 0;
+                $agentCommissions = $commissionStats->commissions_earned ?? 0;
+
+                // Add to totals
+                $totalTransfers += $agentTransfers;
+                $completedTransfers += $agentCompleted;
+                $totalVolumeProcessed += $agentVolume;
+                $totalCommissionsEarned += $agentCommissions;
+
+                // Store individual agent stats for top performers
+                if ($agentTransfers > 0) {
+                    $agentStats[] = [
+                        'id' => $agent->id,
+                        'name' => $agent->first_name . ' ' . $agent->last_name,
+                        'store_name' => $agent->agentStore->store_name,
+                        'transfers_count' => $agentTransfers,
+                        'volume_processed' => $agentVolume,
+                        'commissions_earned' => $agentCommissions,
+                        'completion_rate' => $agentTransfers > 0 ? round(($agentCompleted / $agentTransfers) * 100, 2) : 0
+                    ];
+                }
+            }
+
+            // Calculate average completion rate
+            $averageCompletionRate = $totalTransfers > 0 ? round(($completedTransfers / $totalTransfers) * 100, 2) : 0;
+
+            // Sort agents by performance (combination of transfers and volume)
+            usort($agentStats, function($a, $b) {
+                $scoreA = $a['transfers_count'] * 0.6 + ($a['volume_processed'] / 1000) * 0.4;
+                $scoreB = $b['transfers_count'] * 0.6 + ($b['volume_processed'] / 1000) * 0.4;
+                return $scoreB <=> $scoreA;
+            });
+
+            // Get top 3 performers
+            $topPerformers = array_slice($agentStats, 0, 3);
+
+            return response()->json([
+                'success' => true,
+                'performance_stats' => [
+                    'total_transfers' => $totalTransfers,
+                    'completed_transfers' => $completedTransfers,
+                    'total_volume_processed' => $totalVolumeProcessed,
+                    'total_commissions_earned' => $totalCommissionsEarned,
+                    'average_completion_rate' => $averageCompletionRate,
+                    'top_performers' => $topPerformers,
+                    'total_active_agents' => $activeAgents->count()
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Failed to fetch agent performance stats', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch agent performance statistics',
+                'error' => $e->getMessage()
+            ], 500);
         }
     }
 }

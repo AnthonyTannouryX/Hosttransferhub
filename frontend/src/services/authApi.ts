@@ -216,6 +216,7 @@ export interface RegisterData {
   store_phone?: string;
   latitude?: number;
   longitude?: number;
+  opening_hours?: any;
 }
 
 export interface LoginData {
@@ -285,6 +286,7 @@ export interface AgentStore {
   longitude?: number;
   phone: string;
   status: string;
+  opening_hours?: any;
   created_at?: string;
   updated_at?: string;
 }

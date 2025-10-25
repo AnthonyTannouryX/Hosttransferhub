@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('last_name');
             $table->string('phone')->nullable();
             $table->enum('user_type', ['personal', 'agent', 'admin'])->default('personal');
-            $table->enum('status', ['active', 'inactive', 'pending'])->default('pending');
+            $table->enum('status', ['active', 'inactive', 'pending', 'suspended'])->default('pending');
             $table->boolean('email_verified')->default(false);
             $table->boolean('admin_approved')->default(false);
             $table->timestamps();
