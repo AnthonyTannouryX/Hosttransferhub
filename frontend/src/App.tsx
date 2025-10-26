@@ -26,8 +26,9 @@ import Settings from "./pages/Settings";
 
 // Agent Pages
 import AgentDashboard from "./pages/agent/Dashboard";
-import TransferRequests from "./pages/agent/TransferRequests";
 import CashOperations from "./pages/agent/CashOperations";
+import Transactions from "./pages/agent/Transactions";
+import DailySummary from "./pages/agent/DailySummary";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/Dashboard";
@@ -127,14 +128,19 @@ const App = () => (
               <AgentDashboard />
             </ProtectedRoute>
           } />
-          <Route path="/agent/requests" element={
-            <ProtectedRoute requiredRole="agent">
-              <TransferRequests />
-            </ProtectedRoute>
-          } />
           <Route path="/agent/cash" element={
             <ProtectedRoute requiredRole="agent">
               <CashOperations />
+            </ProtectedRoute>
+          } />
+          <Route path="/agent/transactions" element={
+            <ProtectedRoute requiredRole="agent">
+              <Transactions />
+            </ProtectedRoute>
+          } />
+          <Route path="/agent/daily-summary" element={
+            <ProtectedRoute requiredRole="agent">
+              <DailySummary />
             </ProtectedRoute>
           } />
           

@@ -948,91 +948,106 @@ class AdminController extends Controller
                 ], 404);
             }
 
-            // Get agent store
-            $agentStore = $agent->agentStore;
-            if (!$agentStore) {
+            // Get agent's wallet
+            $wallet = $agent->wallets()->where('currency', 'USD')->first();
+            if (!$wallet) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Agent store not found',
+                    'message' => 'Agent wallet not found',
                 ], 404);
             }
 
-            // Get transfer statistics
-            $transferStats = \App\Models\Transfer::where('agent_store_id', $agentStore->id)
-                ->selectRaw('
-                    COUNT(*) as total_transfers,
-                    COUNT(CASE WHEN status = ? THEN 1 END) as completed_transfers,
-                    COUNT(CASE WHEN status = ? THEN 1 END) as pending_transfers,
-                    COUNT(CASE WHEN status = ? THEN 1 END) as failed_transfers,
-                    SUM(CASE WHEN status = ? THEN amount_sent ELSE 0 END) as total_volume_sent,
-                    SUM(CASE WHEN status = ? THEN amount_received ELSE 0 END) as total_volume_received,
-                    SUM(CASE WHEN status = ? THEN transfer_fee ELSE 0 END) as total_fees_collected
-                ', ['completed', 'pending', 'failed', 'completed', 'completed', 'completed'])
-                ->first();
+            // Get all transactions for this agent from their wallet
+            $transactions = \App\Models\WalletTransaction::where('wallet_id', $wallet->id)->get();
 
-            // Get commission statistics
-            $commissionStats = \App\Models\AgentCommission::where('agent_store_id', $agentStore->id)
-                ->selectRaw('
-                    COUNT(*) as total_commissions,
-                    COUNT(CASE WHEN status = ? THEN 1 END) as paid_commissions,
-                    COUNT(CASE WHEN status = ? THEN 1 END) as pending_commissions,
-                    COUNT(CASE WHEN status = ? THEN 1 END) as cancelled_commissions,
-                    SUM(CASE WHEN status = ? THEN commission_amount ELSE 0 END) as total_commission_earned,
-                    SUM(CASE WHEN status = ? THEN commission_amount ELSE 0 END) as pending_commission_amount,
-                    AVG(commission_rate) as average_commission_rate
-                ', ['paid', 'pending', 'cancelled', 'paid', 'pending'])
-                ->first();
+            $totalTransactions = 0;
+            $cashInTransactions = 0;
+            $cashOutTransactions = 0;
+            $totalCashIn = 0;
+            $totalCashOut = 0;
+            $totalVolumeProcessed = 0;
+            $totalCommissionsEarned = 0;
+            $totalAdminRevenue = 0;
 
+            foreach ($transactions as $transaction) {
+                $desc = strtolower($transaction->description ?? '');
+                $isCashIn = str_contains($desc, 'cash-in') || str_contains($desc, 'cashin');
+                $isCashOut = str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
+                
+                if ($isCashIn || $isCashOut) {
+                    $totalTransactions++;
+                    
+                    if ($isCashIn) {
+                        $cashInTransactions++;
+                        // Cash-in: amount is what agent pays to customer
+                        $cashAmount = $transaction->amount;
+                        $customerPays = round($cashAmount * 1.02, 2);
+                        $totalCashIn += $customerPays;
+                        $totalVolumeProcessed += $cashAmount;
+                        $totalCommissionsEarned += round($customerPays - $cashAmount - ($cashAmount * 0.005), 2);
+                        $totalAdminRevenue += ($cashAmount * 0.005);
+                    } else {
+                        $cashOutTransactions++;
+                        // Cash-out: extract cash amount from description
+                        if (preg_match('/\$([\d,]+\.?\d*)/', $transaction->description, $matches)) {
+                            $depositAmount = floatval(str_replace(',', '', $matches[1]));
+                            $cashAmount = round($depositAmount / 1.02, 2);
+                            $totalCashOut += $cashAmount;
+                            $totalVolumeProcessed += $cashAmount;
+                            $totalCommissionsEarned += round(($depositAmount - $cashAmount) - ($cashAmount * 0.005), 2);
+                            $totalAdminRevenue += ($cashAmount * 0.005);
+                        }
+                    }
+                }
+            }
+
+            // Calculate averages
+            $averageTransactionAmount = $totalTransactions > 0 ? round($totalVolumeProcessed / $totalTransactions, 2) : 0;
+            
             // Get recent activity (last 30 days)
-            $recentTransfers = \App\Models\Transfer::where('agent_store_id', $agentStore->id)
+            $recentTransactions = \App\Models\WalletTransaction::where('wallet_id', $wallet->id)
                 ->where('created_at', '>=', now()->subDays(30))
+                ->get()
+                ->filter(function($transaction) {
+                    $desc = strtolower($transaction->description ?? '');
+                    return str_contains($desc, 'cash-in') || str_contains($desc, 'cashin') || 
+                           str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
+                })
                 ->count();
-
-            $recentCommissions = \App\Models\AgentCommission::where('agent_store_id', $agentStore->id)
-                ->where('created_at', '>=', now()->subDays(30))
-                ->sum('commission_amount');
-
-            // Get performance metrics
-            $completionRate = $transferStats->total_transfers > 0 
-                ? round(($transferStats->completed_transfers / $transferStats->total_transfers) * 100, 2)
-                : 0;
-
-            $averageTransferAmount = $transferStats->completed_transfers > 0
-                ? round($transferStats->total_volume_sent / $transferStats->completed_transfers, 2)
-                : 0;
 
             return response()->json([
                 'success' => true,
                 'statistics' => [
-                    'transfers' => [
-                        'total' => (int) $transferStats->total_transfers,
-                        'completed' => (int) $transferStats->completed_transfers,
-                        'pending' => (int) $transferStats->pending_transfers,
-                        'failed' => (int) $transferStats->failed_transfers,
-                        'completion_rate' => $completionRate,
-                        'total_volume_sent' => (float) $transferStats->total_volume_sent,
-                        'total_volume_received' => (float) $transferStats->total_volume_received,
-                        'total_fees_collected' => (float) $transferStats->total_fees_collected,
-                        'average_transfer_amount' => $averageTransferAmount,
+                    'transactions' => [
+                        'total' => $totalTransactions,
+                        'cash_in_count' => $cashInTransactions,
+                        'cash_out_count' => $cashOutTransactions,
+                        'success_rate' => 100, // All transactions are completed in new system
+                        'total_cash_in' => (float) $totalCashIn,
+                        'total_cash_out' => (float) $totalCashOut,
+                        'total_volume_processed' => (float) $totalVolumeProcessed,
+                        'total_fees_collected' => (float) ($totalCashIn + $totalCashOut - $totalVolumeProcessed),
+                        'average_transaction_amount' => $averageTransactionAmount,
                     ],
                     'commissions' => [
-                        'total' => (int) $commissionStats->total_commissions,
-                        'paid' => (int) $commissionStats->paid_commissions,
-                        'pending' => (int) $commissionStats->pending_commissions,
-                        'cancelled' => (int) $commissionStats->cancelled_commissions,
-                        'total_earned' => (float) $commissionStats->total_commission_earned,
-                        'pending_amount' => (float) $commissionStats->pending_commission_amount,
-                        'average_rate' => (float) $commissionStats->average_commission_rate,
+                        'total_transactions' => $totalTransactions,
+                        'paid' => $totalTransactions,
+                        'pending' => 0,
+                        'cancelled' => 0,
+                        'total_earned' => (float) $totalCommissionsEarned,
+                        'pending_amount' => 0,
+                        'average_rate' => $totalVolumeProcessed > 0 ? round(($totalCommissionsEarned / $totalVolumeProcessed) * 100, 2) : 0,
                     ],
                     'recent_activity' => [
-                        'transfers_last_30_days' => $recentTransfers,
-                        'commissions_last_30_days' => (float) $recentCommissions,
+                        'transactions_last_30_days' => $recentTransactions,
+                        'commissions_last_30_days' => (float) $totalCommissionsEarned,
                     ],
                     'performance' => [
-                        'completion_rate' => $completionRate,
-                        'average_transfer_amount' => $averageTransferAmount,
-                        'total_volume_processed' => (float) $transferStats->total_volume_sent,
-                        'total_commissions_earned' => (float) $commissionStats->total_commission_earned,
+                        'success_rate' => 100,
+                        'average_transaction_amount' => $averageTransactionAmount,
+                        'total_volume_processed' => (float) $totalVolumeProcessed,
+                        'total_commissions_earned' => (float) $totalCommissionsEarned,
+                        'total_admin_revenue' => (float) $totalAdminRevenue,
                     ]
                 ]
             ]);
@@ -1070,79 +1085,106 @@ class AdminController extends Controller
                 ->with('agentStore')
                 ->get();
 
-            $totalTransfers = 0;
-            $completedTransfers = 0;
+            $totalTransactions = 0;
+            $totalCashIn = 0;
+            $totalCashOut = 0;
             $totalVolumeProcessed = 0;
             $totalCommissionsEarned = 0;
+            $totalAdminRevenue = 0;
             $agentStats = [];
 
             foreach ($activeAgents as $agent) {
-                if (!$agent->agentStore) continue;
+                // Get agent's wallet
+                $wallet = $agent->wallets()->where('currency', 'USD')->first();
+                if (!$wallet) continue;
 
-                $storeId = $agent->agentStore->id;
+                // Get all transactions for this agent from their wallet
+                $transactions = \App\Models\WalletTransaction::where('wallet_id', $wallet->id)->get();
 
-                // Get transfer statistics for this agent
-                $transferStats = \App\Models\Transfer::where('agent_store_id', $storeId)
-                    ->selectRaw('
-                        COUNT(*) as total_transfers,
-                        COUNT(CASE WHEN status = ? THEN 1 END) as completed_transfers,
-                        SUM(CASE WHEN status = ? THEN amount_sent ELSE 0 END) as volume_processed
-                    ', ['completed', 'completed'])
-                    ->first();
+                $agentTransactions = 0;
+                $agentCashIn = 0;
+                $agentCashOut = 0;
+                $agentVolume = 0;
+                $agentCommissions = 0;
+                $agentAdminRevenue = 0;
 
-                // Get commission statistics for this agent
-                $commissionStats = \App\Models\AgentCommission::where('agent_store_id', $storeId)
-                    ->selectRaw('
-                        SUM(CASE WHEN status = ? THEN commission_amount ELSE 0 END) as commissions_earned
-                    ', ['paid'])
-                    ->first();
-
-                $agentTransfers = $transferStats->total_transfers ?? 0;
-                $agentCompleted = $transferStats->completed_transfers ?? 0;
-                $agentVolume = $transferStats->volume_processed ?? 0;
-                $agentCommissions = $commissionStats->commissions_earned ?? 0;
+                foreach ($transactions as $transaction) {
+                    $desc = strtolower($transaction->description ?? '');
+                    $isCashIn = str_contains($desc, 'cash-in') || str_contains($desc, 'cashin');
+                    $isCashOut = str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
+                    
+                    if ($isCashIn || $isCashOut) {
+                        $agentTransactions++;
+                        
+                        if ($isCashIn) {
+                            // Cash-in: amount is what agent pays to customer
+                            $cashAmount = $transaction->amount;
+                            $customerPays = round($cashAmount * 1.02, 2);
+                            $agentCashIn += $customerPays;
+                            $agentVolume += $cashAmount;
+                            $agentCommissions += round($customerPays - $cashAmount - ($cashAmount * 0.005), 2);
+                            $agentAdminRevenue += ($cashAmount * 0.005);
+                        } else {
+                            // Cash-out: extract cash amount from description
+                            if (preg_match('/\$([\d,]+\.?\d*)/', $transaction->description, $matches)) {
+                                $depositAmount = floatval(str_replace(',', '', $matches[1]));
+                                $cashAmount = round($depositAmount / 1.02, 2);
+                                $agentCashOut += $cashAmount;
+                                $agentVolume += $cashAmount;
+                                $agentCommissions += round(($depositAmount - $cashAmount) - ($cashAmount * 0.005), 2);
+                                $agentAdminRevenue += ($cashAmount * 0.005);
+                            }
+                        }
+                    }
+                }
 
                 // Add to totals
-                $totalTransfers += $agentTransfers;
-                $completedTransfers += $agentCompleted;
+                $totalTransactions += $agentTransactions;
+                $totalCashIn += $agentCashIn;
+                $totalCashOut += $agentCashOut;
                 $totalVolumeProcessed += $agentVolume;
                 $totalCommissionsEarned += $agentCommissions;
+                $totalAdminRevenue += $agentAdminRevenue;
 
                 // Store individual agent stats for top performers
-                if ($agentTransfers > 0) {
+                if ($agentTransactions > 0) {
                     $agentStats[] = [
                         'id' => $agent->id,
                         'name' => $agent->first_name . ' ' . $agent->last_name,
-                        'store_name' => $agent->agentStore->store_name,
-                        'transfers_count' => $agentTransfers,
+                        'store_name' => $agent->agentStore->store_name ?? 'Agent Store',
+                        'transactions_count' => $agentTransactions,
+                        'cash_in' => $agentCashIn,
+                        'cash_out' => $agentCashOut,
                         'volume_processed' => $agentVolume,
                         'commissions_earned' => $agentCommissions,
-                        'completion_rate' => $agentTransfers > 0 ? round(($agentCompleted / $agentTransfers) * 100, 2) : 0
+                        'admin_revenue' => $agentAdminRevenue,
                     ];
                 }
             }
 
-            // Calculate average completion rate
-            $averageCompletionRate = $totalTransfers > 0 ? round(($completedTransfers / $totalTransfers) * 100, 2) : 0;
-
-            // Sort agents by performance (combination of transfers and volume)
+            // Sort agents by performance (combination of transactions and volume)
             usort($agentStats, function($a, $b) {
-                $scoreA = $a['transfers_count'] * 0.6 + ($a['volume_processed'] / 1000) * 0.4;
-                $scoreB = $b['transfers_count'] * 0.6 + ($b['volume_processed'] / 1000) * 0.4;
+                $scoreA = $a['transactions_count'] * 0.6 + ($a['volume_processed'] / 1000) * 0.4;
+                $scoreB = $b['transactions_count'] * 0.6 + ($b['volume_processed'] / 1000) * 0.4;
                 return $scoreB <=> $scoreA;
             });
 
             // Get top 3 performers
             $topPerformers = array_slice($agentStats, 0, 3);
 
+            // Calculate success rate based on completed transactions
+            $averageSuccessRate = $totalTransactions > 0 ? 100 : 0; // All transactions are completed in new system
+
             return response()->json([
                 'success' => true,
                 'performance_stats' => [
-                    'total_transfers' => $totalTransfers,
-                    'completed_transfers' => $completedTransfers,
+                    'total_transactions' => $totalTransactions,
+                    'total_cash_in' => $totalCashIn,
+                    'total_cash_out' => $totalCashOut,
                     'total_volume_processed' => $totalVolumeProcessed,
                     'total_commissions_earned' => $totalCommissionsEarned,
-                    'average_completion_rate' => $averageCompletionRate,
+                    'total_admin_revenue' => $totalAdminRevenue,
+                    'average_success_rate' => $averageSuccessRate,
                     'top_performers' => $topPerformers,
                     'total_active_agents' => $activeAgents->count()
                 ]

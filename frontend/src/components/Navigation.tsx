@@ -65,8 +65,9 @@ export const Navigation = ({ role }: NavigationProps) => {
 
   const agentLinks = [
     { to: "/agent/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/agent/requests", label: "Transfer Requests", icon: ArrowLeftRight },
     { to: "/agent/cash", label: "Cash Operations", icon: Wallet },
+    { to: "/agent/transactions", label: "Transactions", icon: History },
+    { to: "/agent/daily-summary", label: "Daily Summary", icon: BarChart3 },
   ];
 
   const adminLinks = [

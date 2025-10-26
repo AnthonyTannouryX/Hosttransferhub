@@ -26,12 +26,15 @@ class AgentStore extends Model
         'phone',
         'status',
         'opening_hours',
+        'cash_balance',
+        'cash_currency',
     ];
 
     protected $casts = [
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
         'opening_hours' => 'array',
+        'cash_balance' => 'decimal:2',
     ];
 
     protected static function boot()
