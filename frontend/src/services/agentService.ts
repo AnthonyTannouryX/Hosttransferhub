@@ -36,19 +36,21 @@ export interface FeeCalculation {
 }
 
 export interface TransactionResult {
-  transaction_id: string;
-  customer_name: string;
-  customer_phone: string;
+  id: string;
+  type: string;
   amount: number;
   currency: string;
-  customer_fee: number;
-  agent_commission: number;
-  system_revenue: number;
-  customer_wallet_balance: number;
-  agent_wallet_balance: number;
-  physical_cash_received?: number;
-  physical_cash_given?: number;
-  agent_cash_balance_after: number;
+  description: string;
+  balance_after: number;
+  created_at: string;
+  transaction_reference: string;
+  status: string;
+  customer_name: string;
+  customer_phone: string | null;
+  cash_impact: number;
+  cash_impact_label: string;
+  wallet_impact: number;
+  wallet_impact_label: string;
 }
 
 export class AgentService {
@@ -218,6 +220,61 @@ export class AgentService {
   }> {
     const response = await apiClient.get('/agent/dashboard');
     return response.data;
+  }
+
+  // Get daily summary for a specific date
+  static async getDailySummary(date: string): Promise<{
+    date: string;
+    stats: {
+      today_cash_in: string;
+      today_cash_out: string;
+      today_transactions_count: number;
+      commission_earned: string;
+      digital_wallet_balance: string;
+      cash_balance: string;
+      cash_in_count: number;
+      cash_out_count: number;
+      total_fees: string;
+      admin_fees: string;
+      net_profit: string;
+    };
+    transactions: Array<{
+      id: string;
+      type: string;
+      amount: number;
+      currency: string;
+      description: string;
+      customer_name: string;
+      customer_phone: string | null;
+      created_at: string;
+      time: string;
+      cash_impact: number;
+      cash_impact_label: string;
+      wallet_impact: number;
+      wallet_impact_label: string;
+    }>;
+    agent_info: {
+      name: string;
+      email: string;
+      phone: string;
+    };
+  }> {
+    const response = await apiClient.get('/agent/daily-summary', {
+      params: { date }
+    });
+    return response.data;
+  }
+
+  // Update store schedule
+  static async updateSchedule(schedule: Record<string, { isOpen: boolean; startTime: string; endTime: string }>): Promise<{
+    success: boolean;
+    message: string;
+    data: {
+      schedule: Record<string, { isOpen: boolean; startTime: string; endTime: string }>;
+    };
+  }> {
+    const response = await apiClient.put('/agent/schedule', { schedule });
+    return response;
   }
 
 }

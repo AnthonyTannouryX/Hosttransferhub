@@ -149,7 +149,7 @@ export default function AdminWallet() {
                   <Wallet className="w-5 h-5 text-primary" />
                 </div>
                 <p className="text-3xl font-bold">
-                  {balanceVisible ? `$${formatAmount(walletData.statistics?.total_fees_collected || 0)}` : '••••••'}
+                  {balanceVisible ? `$${formatAmount(walletData.statistics?.admin_wallet_balance || 0)}` : '••••••'}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">All currencies combined</p>
               </CardContent>

@@ -156,12 +156,21 @@ class AgentService
             );
 
             // Deposit the total amount to agent's digital wallet ($102)
+            // Store customer info in metadata for later retrieval
             $agentDepositTransaction = $this->walletService->depositFunds(
                 $agent,
                 $currency,
                 $totalAmount,
                 'Cash-out deposit from customer: $' . $totalAmount
             );
+            
+            // Update the agent deposit transaction with customer metadata
+            $agentDepositTransaction->metadata = [
+                'customer_name' => $customer->first_name . ' ' . $customer->last_name,
+                'customer_phone' => $customer->phone,
+                'customer_id' => $customer->id,
+            ];
+            $agentDepositTransaction->save();
 
             // Calculate admin fee (0.5% of transaction amount)
             $adminFee = $amount * 0.005; // 0.5%

@@ -103,9 +103,11 @@ Route::middleware('auth:sanctum')->group(function () {
         // Dashboard
         Route::get('/dashboard', [App\Http\Controllers\Api\AgentController::class, 'dashboard']);
         
-        // Legacy endpoints (for backward compatibility)
-        Route::post('/cash-in', [App\Http\Controllers\Api\AgentController::class, 'cashIn']);
-        Route::post('/cash-out', [App\Http\Controllers\Api\AgentController::class, 'cashOut']);
+        // Daily summary
+        Route::get('/daily-summary', [App\Http\Controllers\Api\AgentController::class, 'getDailySummary']);
+        
+        // Store schedule
+        Route::put('/schedule', [App\Http\Controllers\Api\AgentController::class, 'updateSchedule']);
     });
 
     // Transfer routes

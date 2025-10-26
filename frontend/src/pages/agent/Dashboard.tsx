@@ -3,7 +3,11 @@ import { StatCard } from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, TrendingUp, Clock, MapPin, ArrowUpRight, ArrowDownLeft, Bell, Users, Shield, AlertTriangle, CheckCircle, Star, Phone, Mail, Globe, Zap, RefreshCw } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { DollarSign, TrendingUp, Clock, MapPin, ArrowUpRight, ArrowDownLeft, Bell, Users, Shield, AlertTriangle, CheckCircle, Star, Phone, Mail, Globe, Zap, RefreshCw, Edit2, Save } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,6 +20,16 @@ export default function AgentDashboard() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<any>(null);
+  const [isEditScheduleOpen, setIsEditScheduleOpen] = useState(false);
+  const [schedule, setSchedule] = useState({
+    monday: { isOpen: true, startTime: '09:00', endTime: '20:00' },
+    tuesday: { isOpen: true, startTime: '09:00', endTime: '20:00' },
+    wednesday: { isOpen: true, startTime: '09:00', endTime: '20:00' },
+    thursday: { isOpen: true, startTime: '09:00', endTime: '20:00' },
+    friday: { isOpen: true, startTime: '09:00', endTime: '20:00' },
+    saturday: { isOpen: true, startTime: '09:00', endTime: '20:00' },
+    sunday: { isOpen: false, startTime: '09:00', endTime: '20:00' },
+  });
 
   // Get personalized greeting based on time of day
   const getGreeting = () => {
@@ -52,6 +66,43 @@ export default function AgentDashboard() {
     setIsRefreshing(true);
     await loadDashboardData();
     setIsRefreshing(false);
+  };
+
+  const handleSaveSchedule = async () => {
+    try {
+      await AgentService.updateSchedule(schedule);
+      toast({
+        title: "Success",
+        description: "Store schedule updated successfully",
+      });
+      setIsEditScheduleOpen(false);
+    } catch (error: any) {
+      console.error('Error updating schedule:', error);
+      const errorMessage = error?.message || "Failed to update schedule";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const updateDaySchedule = (day: string, field: string, value: any) => {
+    setSchedule(prev => ({
+      ...prev,
+      [day]: {
+        ...prev[day as keyof typeof prev],
+        [field]: value,
+      }
+    }));
+  };
+
+  const formatTime = (time: string) => {
+    const [hours, minutes] = time.split(':');
+    const hour = parseInt(hours);
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const displayHour = hour % 12 || 12;
+    return `${displayHour}:${minutes} ${ampm}`;
   };
 
   // Get transaction type icon
@@ -229,7 +280,121 @@ export default function AgentDashboard() {
                 </div>
               </CardContent>
             </Card>
+          </div>
 
+          {/* Store Schedule */}
+          <div className="lg:col-span-2">
+            <Card className="shadow-sm border border-border/50">
+              <CardHeader className="pb-4">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-3 text-lg">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Clock className="w-4 h-4 text-primary" />
+                    </div>
+                    Store Schedule
+                  </CardTitle>
+                  <Dialog open={isEditScheduleOpen} onOpenChange={setIsEditScheduleOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="sm">
+                        <Edit2 className="w-4 h-4 mr-2" />
+                        Edit Schedule
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>Edit Store Schedule</DialogTitle>
+                        <DialogDescription>
+                          Update your store's operating hours for each day of the week
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        {Object.keys(schedule).map((day) => {
+                          const dayData = schedule[day as keyof typeof schedule];
+                          const dayName = day.charAt(0).toUpperCase() + day.slice(1);
+                          return (
+                            <div key={day} className="p-4 border rounded-lg space-y-3">
+                              <div className="flex items-center justify-between">
+                                <Label className="text-base font-semibold">{dayName}</Label>
+                                <div className="flex items-center gap-2">
+                                  <Label htmlFor={`${day}-toggle`} className="text-sm">
+                                    {dayData.isOpen ? 'Open' : 'Closed'}
+                                  </Label>
+                                  <Switch
+                                    id={`${day}-toggle`}
+                                    checked={dayData.isOpen}
+                                    onCheckedChange={(checked) => updateDaySchedule(day, 'isOpen', checked)}
+                                  />
+                                </div>
+                              </div>
+                              {dayData.isOpen && (
+                                <div className="grid grid-cols-2 gap-4">
+                                  <div className="space-y-2">
+                                    <Label htmlFor={`${day}-start`}>Start Time</Label>
+                                    <Input
+                                      id={`${day}-start`}
+                                      type="time"
+                                      value={dayData.startTime}
+                                      onChange={(e) => updateDaySchedule(day, 'startTime', e.target.value)}
+                                    />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label htmlFor={`${day}-end`}>End Time</Label>
+                                    <Input
+                                      id={`${day}-end`}
+                                      type="time"
+                                      value={dayData.endTime}
+                                      onChange={(e) => updateDaySchedule(day, 'endTime', e.target.value)}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsEditScheduleOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button onClick={handleSaveSchedule}>
+                          <Save className="w-4 h-4 mr-2" />
+                          Save Changes
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {Object.keys(schedule).map((day) => {
+                    const dayData = schedule[day as keyof typeof schedule];
+                    const dayName = day.charAt(0).toUpperCase() + day.slice(1);
+                    return (
+                      <div key={day} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
+                        <div className="flex items-center gap-3">
+                          <div className="w-20">
+                            <span className="font-medium text-sm text-foreground">{dayName}</span>
+                          </div>
+                          <Badge variant={dayData.isOpen ? 'default' : 'secondary'} className="text-xs">
+                            {dayData.isOpen ? 'Open' : 'Closed'}
+                          </Badge>
+                        </div>
+                        <div className="text-right">
+                          {dayData.isOpen ? (
+                            <span className="text-sm font-medium text-foreground">
+                              {formatTime(dayData.startTime)} - {formatTime(dayData.endTime)}
+                            </span>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">Closed</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
 

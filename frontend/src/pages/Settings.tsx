@@ -34,6 +34,14 @@ import { useToast } from "@/hooks/use-toast";
 export default function Settings() {
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
+  
+  // Determine navigation role based on user type
+  const getNavigationRole = (): "user" | "agent" | "admin" => {
+    if (!user) return "user";
+    if (user.user_type === "admin") return "admin";
+    if (user.user_type === "agent") return "agent";
+    return "user";
+  };
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [stripeTransactions, setStripeTransactions] = useState<StripeTransaction[]>([]);
@@ -281,7 +289,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation role="user" />
+      <Navigation role={getNavigationRole()} />
       
       <main className="container mx-auto px-4 py-6 max-w-6xl">
         <div className="mb-6">

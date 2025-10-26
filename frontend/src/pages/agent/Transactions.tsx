@@ -32,6 +32,7 @@ export default function Transactions() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterDate, setFilterDate] = useState<string>(""); // Date filter
 
   // Load initial data
   useEffect(() => {
@@ -59,37 +60,32 @@ export default function Transactions() {
   const filteredTransactions = transactions.filter(transaction => {
     const matchesSearch = !searchQuery || 
       transaction.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      transaction.customer_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       transaction.transaction_reference?.toLowerCase().includes(searchQuery.toLowerCase());
     
-    // Enhanced type matching that considers description
-    let actualType = transaction.type;
-    if (transaction.description?.toLowerCase().includes('cash-out') || transaction.description?.toLowerCase().includes('cashout')) {
-      actualType = 'withdrawal';
-    } else if (transaction.description?.toLowerCase().includes('cash-in') || transaction.description?.toLowerCase().includes('cashin')) {
-      actualType = 'deposit';
-    }
-    
-    const matchesType = filterType === "all" || actualType === filterType;
+    const matchesType = filterType === "all" || transaction.type.toLowerCase() === filterType;
     const matchesStatus = filterStatus === "all" || transaction.status === filterStatus;
     
-    return matchesSearch && matchesType && matchesStatus;
+    // Date filter
+    let matchesDate = true;
+    if (filterDate) {
+      const transactionDate = new Date(transaction.created_at).toDateString();
+      const filterDateObj = new Date(filterDate);
+      matchesDate = transactionDate === filterDateObj.toDateString();
+    }
+    
+    return matchesSearch && matchesType && matchesStatus && matchesDate;
   });
 
   // Get transaction type icon
-  const getTransactionIcon = (type: string, description?: string) => {
-    // Check description for more accurate type detection
-    if (description?.toLowerCase().includes('cash-out') || description?.toLowerCase().includes('cashout')) {
-      return <ArrowUpRight className="w-4 h-4 text-destructive" />;
-    }
-    if (description?.toLowerCase().includes('cash-in') || description?.toLowerCase().includes('cashin')) {
-      return <ArrowDownLeft className="w-4 h-4 text-success" />;
-    }
-    
-    switch (type) {
-      case 'deposit':
+  const getTransactionIcon = (type: string) => {
+    switch (type.toLowerCase()) {
+      case 'cash in':
         return <ArrowDownLeft className="w-4 h-4 text-success" />;
-      case 'withdrawal':
+      case 'cash out':
         return <ArrowUpRight className="w-4 h-4 text-destructive" />;
+      case 'fee':
+        return <DollarSign className="w-4 h-4 text-orange-600" />;
       case 'transfer':
         return <DollarSign className="w-4 h-4 text-primary" />;
       default:
@@ -98,24 +94,18 @@ export default function Transactions() {
   };
 
   // Get transaction type label
-  const getTransactionTypeLabel = (type: string, description?: string) => {
-    // Check description for more accurate type detection
-    if (description?.toLowerCase().includes('cash-out') || description?.toLowerCase().includes('cashout')) {
-      return 'Cash Out';
-    }
-    if (description?.toLowerCase().includes('cash-in') || description?.toLowerCase().includes('cashin')) {
-      return 'Cash In';
-    }
-    
-    switch (type) {
-      case 'deposit':
+  const getTransactionTypeLabel = (type: string) => {
+    switch (type.toLowerCase()) {
+      case 'cash in':
         return 'Cash In';
-      case 'withdrawal':
+      case 'cash out':
         return 'Cash Out';
+      case 'fee':
+        return 'Fee';
       case 'transfer':
         return 'Transfer';
       default:
-        return 'Transaction';
+        return type || 'Transaction';
     }
   };
 
@@ -192,6 +182,37 @@ export default function Transactions() {
                 </div>
               </div>
 
+              {/* Date Filter */}
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-muted-foreground" />
+                <Input
+                  type="date"
+                  value={filterDate}
+                  onChange={(e) => setFilterDate(e.target.value)}
+                  className="w-40"
+                />
+                <Button
+                  variant={filterDate === new Date().toISOString().split('T')[0] ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    const today = new Date().toISOString().split('T')[0];
+                    setFilterDate(today === filterDate ? "" : today);
+                  }}
+                >
+                  Today
+                </Button>
+                {filterDate && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setFilterDate("")}
+                    className="h-9 px-2"
+                  >
+                    ✕
+                  </Button>
+                )}
+              </div>
+
               {/* Type Filter */}
               <div className="flex gap-2">
                 <Button
@@ -202,25 +223,25 @@ export default function Transactions() {
                   All Types
                 </Button>
                 <Button
-                  variant={filterType === "deposit" ? "default" : "outline"}
+                  variant={filterType === "cash in" ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setFilterType("deposit")}
+                  onClick={() => setFilterType("cash in")}
                 >
                   Cash In
                 </Button>
                 <Button
-                  variant={filterType === "withdrawal" ? "default" : "outline"}
+                  variant={filterType === "cash out" ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setFilterType("withdrawal")}
+                  onClick={() => setFilterType("cash out")}
                 >
                   Cash Out
                 </Button>
                 <Button
-                  variant={filterType === "transfer" ? "default" : "outline"}
+                  variant={filterType === "fee" ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setFilterType("transfer")}
+                  onClick={() => setFilterType("fee")}
                 >
-                  Transfers
+                  Fees
                 </Button>
               </div>
 
@@ -275,108 +296,91 @@ export default function Transactions() {
                 </div>
               ) : (
                 filteredTransactions.map((transaction, index) => {
-                  const operationType = (transaction as any).operation_type;
-                  const customerName = (transaction as any).customer_name;
-                  const cashAmount = (transaction as any).cash_amount;
-                  const fees = (transaction as any).fees;
-                  const netProfit = (transaction as any).net_profit;
-                  
                   return (
-                  <div key={transaction.id || index} className="p-6 rounded-lg bg-muted/50 hover:bg-muted transition-colors border">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        {getTransactionIcon(transaction.type, transaction.description)}
-                        <div>
-                          <h3 className="font-medium">{getTransactionTypeLabel(transaction.type, transaction.description)}</h3>
-                          {customerName && (
+                    <div key={transaction.id || index} className="p-6 rounded-lg bg-muted/50 hover:bg-muted transition-colors border">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          {getTransactionIcon(transaction.type)}
+                          <div>
+                            <h3 className="font-medium">{getTransactionTypeLabel(transaction.type)}</h3>
                             <p className="text-sm text-muted-foreground">
-                              Customer: <span className="font-medium">{customerName}</span>
+                              Customer: <span className="font-medium">{transaction.customer_name}</span>
+                              {transaction.customer_phone && (
+                                <span> • {transaction.customer_phone}</span>
+                              )}
                             </p>
-                          )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(transaction.status || 'completed')}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {getStatusBadge(transaction.status || 'completed')}
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">Amount</p>
+                          <p className="font-semibold text-lg">
+                            ${transaction.amount.toFixed(2)} {transaction.currency}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">Balance After</p>
+                          <p className="font-medium">
+                            ${(Number(transaction.balance_after) || 0).toFixed(2)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">Reference</p>
+                          <p className="font-mono text-sm">
+                            {transaction.transaction_reference || 'N/A'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">Date & Time</p>
+                          <p className="text-sm">
+                            {transaction.created_at 
+                              ? new Date(transaction.created_at).toLocaleDateString() + ' ' + 
+                                new Date(transaction.created_at).toLocaleTimeString()
+                              : 'N/A'
+                            }
+                          </p>
+                        </div>
                       </div>
+                      
+                      {/* New: Cash Impact and Wallet Impact */}
+                      {(transaction.cash_impact !== 0 || transaction.wallet_impact !== 0) && (
+                        <div className="mt-4 pt-4 border-t">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="p-3 rounded-lg bg-background border">
+                              <p className="text-sm text-muted-foreground mb-1">Cash Impact</p>
+                              <p className={`text-xl font-bold ${transaction.cash_impact > 0 ? 'text-green-600' : transaction.cash_impact < 0 ? 'text-red-600' : 'text-gray-600'}`}>
+                                {transaction.cash_impact_label}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {transaction.cash_impact > 0 ? 'Cash received' : transaction.cash_impact < 0 ? 'Cash given' : 'No impact'}
+                              </p>
+                            </div>
+                            <div className="p-3 rounded-lg bg-background border">
+                              <p className="text-sm text-muted-foreground mb-1">Wallet Impact</p>
+                              <p className={`text-xl font-bold ${transaction.wallet_impact > 0 ? 'text-blue-600' : transaction.wallet_impact < 0 ? 'text-orange-600' : 'text-gray-600'}`}>
+                                {transaction.wallet_impact_label}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {transaction.wallet_impact > 0 ? 'Wallet increase' : transaction.wallet_impact < 0 ? 'Wallet decrease' : 'No impact'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Description */}
+                      {transaction.description && (
+                        <div className="mt-4 pt-4 border-t">
+                          <p className="text-sm text-muted-foreground mb-1">Description</p>
+                          <p className="text-sm font-medium">{transaction.description}</p>
+                        </div>
+                      )}
                     </div>
-                    
-                                         {operationType && (
-                       <div className="mb-4 p-4 bg-background rounded-lg border">
-                         <h4 className="font-semibold mb-3 text-sm uppercase text-muted-foreground">
-                           Transaction Breakdown
-                         </h4>
-                         <div className="space-y-3 text-sm">
-                           {cashAmount && (
-                             <div className="flex justify-between py-2 border-b">
-                               <div>
-                                 <p className="text-muted-foreground">Transaction Amount</p>
-                                 <p className="text-xs text-muted-foreground">Amount to customer</p>
-                               </div>
-                               <span className="font-medium">${typeof cashAmount === 'number' ? cashAmount.toFixed(2) : cashAmount}</span>
-                             </div>
-                           )}
-                           {fees !== null && fees !== undefined && fees > 0 && (
-                             <div className="flex justify-between py-2 border-b">
-                               <div>
-                                 <p className="text-muted-foreground">Service Fees</p>
-                                 <p className="text-xs text-muted-foreground">From customer (2%)</p>
-                               </div>
-                               <span className="font-medium text-orange-600">${typeof fees === 'number' ? fees.toFixed(2) : fees}</span>
-                             </div>
-                           )}
-                           {netProfit !== null && netProfit !== undefined && (
-                             <div className="flex justify-between py-2 border-b">
-                               <div>
-                                 <p className="text-muted-foreground">Admin Fee</p>
-                                 <p className="text-xs text-muted-foreground">To admin (0.5%)</p>
-                               </div>
-                               <span className="font-medium text-red-600">-${typeof (cashAmount * 0.005) === 'number' ? (cashAmount * 0.005).toFixed(2) : '0.00'}</span>
-                             </div>
-                           )}
-                           {netProfit !== null && netProfit !== undefined && (
-                             <div className="flex justify-between pt-2 border-t-2 border-primary">
-                               <div>
-                                 <p className="text-muted-foreground font-semibold">Your Net Profit</p>
-                                 <p className="text-xs text-muted-foreground">Your earnings</p>
-                               </div>
-                               <span className="font-bold text-success text-lg">+${typeof netProfit === 'number' ? netProfit.toFixed(2) : netProfit}</span>
-                             </div>
-                           )}
-                         </div>
-                       </div>
-                     )}
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                      <div>
-                        <p className="text-sm text-muted-foreground mb-1">Amount</p>
-                        <p className="font-semibold text-lg">
-                          ${(Number(transaction.amount) || 0).toFixed(2)} {transaction.currency || 'USD'}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground mb-1">Balance After</p>
-                        <p className="font-medium">
-                          ${(Number(transaction.balance_after) || 0).toFixed(2)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground mb-1">Reference</p>
-                        <p className="font-mono text-sm">
-                          {transaction.transaction_reference || 'N/A'}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground mb-1">Date & Time</p>
-                        <p className="text-sm">
-                          {transaction.created_at 
-                            ? new Date(transaction.created_at).toLocaleDateString() + ' ' + 
-                              new Date(transaction.created_at).toLocaleTimeString()
-                            : 'N/A'
-                          }
-                        </p>
-                      </div>
-                    </div>
-                  </div>
                   );
                 })
               )}

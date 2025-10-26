@@ -28,6 +28,7 @@ import Settings from "./pages/Settings";
 import AgentDashboard from "./pages/agent/Dashboard";
 import CashOperations from "./pages/agent/CashOperations";
 import Transactions from "./pages/agent/Transactions";
+import DailySummary from "./pages/agent/DailySummary";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/Dashboard";
@@ -135,6 +136,11 @@ const App = () => (
           <Route path="/agent/transactions" element={
             <ProtectedRoute requiredRole="agent">
               <Transactions />
+            </ProtectedRoute>
+          } />
+          <Route path="/agent/daily-summary" element={
+            <ProtectedRoute requiredRole="agent">
+              <DailySummary />
             </ProtectedRoute>
           } />
           

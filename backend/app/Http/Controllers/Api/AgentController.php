@@ -872,62 +872,90 @@ class AgentController extends Controller
             $transactions = \App\Models\WalletTransaction::whereHas('wallet', function($query) use ($agent) {
                 $query->where('user_id', $agent->id);
             })
-            ->with(['wallet'])
+            ->with(['wallet.user', 'relatedTransaction.wallet.user'])
             ->orderBy('created_at', 'desc')
             ->limit(50)
             ->get();
 
-            $formattedTransactions = $transactions->map(function($transaction) {
+            $formattedTransactions = $transactions->map(function($transaction) use ($agent) {
                 $desc = strtolower($transaction->description ?? '');
-                $isCashOut = str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
-                $isCashIn = str_contains($desc, 'cash-in') || str_contains($desc, 'cashin');
+                $isAdminFee = str_contains($desc, 'admin fee') || str_contains($desc, 'admin_fee');
+                $isCashOut = !$isAdminFee && (str_contains($desc, 'cash-out') || str_contains($desc, 'cashout'));
+                $isCashIn = !$isAdminFee && (str_contains($desc, 'cash-in') || str_contains($desc, 'cashin'));
                 
                 // Determine operation type
-                $operationType = null;
-                $customerName = null;
-                $customerPhone = null;
-                $cashAmount = null;
-                $fees = null;
-                $netProfit = null;
+                $operationType = $isCashIn ? 'Cash In' : ($isCashOut ? 'Cash Out' : ($isAdminFee ? 'Fee' : 'Other'));
                 
-                if ($isCashOut) {
-                    // Extract customer info and amounts from metadata or description
-                    $metadata = $transaction->metadata ?? [];
-                    $operationType = 'Cash Out';
-                    $customerName = $metadata['customer_name'] ?? 'Customer';
-                    $customerPhone = $metadata['customer_phone'] ?? null;
-                    
-                    // Try to extract cash amount from description
-                    if (preg_match('/\$([\d,]+\.?\d*)/', $transaction->description, $matches)) {
-                        $depositAmount = floatval(str_replace(',', '', $matches[1]));
-                        $cashAmount = round($depositAmount / 1.02, 2); // Calculate back from deposit + fee
-                        $fees = round($depositAmount - $cashAmount, 2);
-                        $netProfit = round($fees - ($cashAmount * 0.005), 2); // Admin fee is 0.5%
-                    } else {
-                        // Fallback calculation
-                        $cashAmount = $transaction->amount;
-                        $fees = 0;
-                        $netProfit = 0;
+                // Extract customer info from metadata or related transaction
+                $metadata = $transaction->metadata ?? [];
+                $customerName = $metadata['customer_name'] ?? null;
+                $customerPhone = $metadata['customer_phone'] ?? null;
+                
+                // If not in metadata, try to get from related transaction (customer's transaction)
+                if (!$customerName && $transaction->relatedTransaction && $transaction->relatedTransaction->wallet) {
+                    $relatedWallet = $transaction->relatedTransaction->wallet;
+                    if ($relatedWallet->user) {
+                        $customerName = $relatedWallet->user->first_name . ' ' . $relatedWallet->user->last_name;
+                        $customerPhone = $customerPhone ?? $relatedWallet->user->phone;
                     }
-                } elseif ($isCashIn) {
-                    $metadata = $transaction->metadata ?? [];
-                    $operationType = 'Cash In';
-                    $customerName = $metadata['customer_name'] ?? 'Customer';
-                    $customerPhone = $metadata['customer_phone'] ?? null;
+                }
+                
+                // Fallback to 'Customer' if still not found
+                $customerName = $customerName ?? 'Customer';
+                
+                // Calculate cash and wallet impacts
+                $displayAmount = $transaction->amount;
+                $cashImpact = 0;
+                $cashImpactLabel = '$0.00';
+                $walletImpact = 0;
+                $walletImpactLabel = '$0.00';
+                
+                if ($isCashIn) {
+                    // Cash-in: Agent receives cash and sends digital wallet amount to customer
+                    $cashReceived = $transaction->amount * 1.02;
+                    $cashImpact = $cashReceived;
+                    $cashImpactLabel = '+$' . number_format($cashReceived, 2);
                     
-                    // For cash-in, transaction amount is what agent pays to customer
-                    $cashAmount = $transaction->amount;
-                    $customerPays = round($transaction->amount * 1.02, 2); // Customer pays 2% more
-                    $fees = round($customerPays - $transaction->amount, 2);
-                    $netProfit = round($fees - ($cashAmount * 0.005), 2); // Admin fee is 0.5%
+                    $walletDebit = $transaction->amount * 1.005; // amount + admin fee
+                    $walletImpact = -$walletDebit;
+                    $walletImpactLabel = '-$' . number_format($walletDebit, 2);
+                    
+                } elseif ($isCashOut) {
+                    // Extract cash amount given to customer
+                    $desc2 = $transaction->description ?? '';
+                    $cashGiven = 0;
+                    
+                    if (preg_match('/\$([\d,]+\.?\d*)/', $desc2, $matches)) {
+                        $depositAmount = floatval(str_replace(',', '', $matches[1]));
+                        $cashGiven = $depositAmount / 1.02; // Calculate base amount from deposit
+                        $totalDeposit = $depositAmount;
+                    } else {
+                        $cashGiven = $transaction->amount;
+                        $totalDeposit = $transaction->amount * 1.02;
+                    }
+                    
+                    // Display the cash amount, not the deposit amount
+                    $displayAmount = $cashGiven;
+                    $cashImpact = -$cashGiven;
+                    $cashImpactLabel = '-$' . number_format($cashGiven, 2);
+                    
+                    $walletImpact = $totalDeposit;
+                    $walletImpactLabel = '+$' . number_format($walletImpact, 2);
+                    
+                } elseif ($isAdminFee) {
+                    // Admin fee transaction
+                    $cashImpact = 0;
+                    $cashImpactLabel = '$0.00';
+                    
+                    $walletImpact = -$transaction->amount;
+                    $walletImpactLabel = '-$' . number_format($transaction->amount, 2);
                 }
                 
                 return [
                     'id' => $transaction->id,
-                    'type' => $transaction->type,
-                    'operation_type' => $operationType,
-                    'amount' => $transaction->amount,
-                    'currency' => $transaction->wallet->currency,
+                    'type' => $operationType,
+                    'amount' => (float) $displayAmount,
+                    'currency' => $transaction->wallet->currency ?? 'USD',
                     'description' => $transaction->description,
                     'balance_after' => $transaction->balance_after,
                     'created_at' => $transaction->created_at->format('Y-m-d H:i:s'),
@@ -936,9 +964,10 @@ class AgentController extends Controller
                     // Additional details
                     'customer_name' => $customerName,
                     'customer_phone' => $customerPhone,
-                    'cash_amount' => $cashAmount,
-                    'fees' => $fees,
-                    'net_profit' => $netProfit,
+                    'cash_impact' => $cashImpact,
+                    'cash_impact_label' => $cashImpactLabel,
+                    'wallet_impact' => $walletImpact,
+                    'wallet_impact_label' => $walletImpactLabel,
                 ];
             });
 
@@ -1124,6 +1153,374 @@ class AgentController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to fetch dashboard data',
+            ], 500);
+        }
+    }
+
+    /**
+     * Get daily cash-in and cash-out summary for a specific date
+     */
+    public function getDailySummary(Request $request): JsonResponse
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'date' => 'required|date',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors(),
+                ], 422);
+            }
+
+            $agent = Auth::user();
+            $date = \Carbon\Carbon::createFromFormat('Y-m-d', $request->date, 'UTC')->startOfDay();
+            $startOfDay = $date;
+            $endOfDay = $date->copy()->endOfDay();
+            
+            \Log::info('Fetching daily summary for agent:', [
+                'agent_id' => $agent->id,
+                'date' => $date->format('Y-m-d'),
+                'start_of_day' => $startOfDay->format('Y-m-d H:i:s'),
+                'end_of_day' => $endOfDay->format('Y-m-d H:i:s')
+            ]);
+
+            // Get all transactions for the specified date with relationships
+            $transactions = \App\Models\WalletTransaction::whereHas('wallet', function($query) use ($agent) {
+                $query->where('user_id', $agent->id);
+            })
+            ->with(['wallet.user', 'relatedTransaction.wallet.user']) // Load wallet, user, and related transaction
+            ->whereBetween('created_at', [$startOfDay, $endOfDay])
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+            \Log::info('Found transactions for date:', [
+                'count' => $transactions->count(),
+                'transactions' => $transactions->map(function($t) {
+                    return [
+                        'id' => $t->id,
+                        'description' => $t->description,
+                        'amount' => $t->amount,
+                        'created_at' => $t->created_at->format('Y-m-d H:i:s'),
+                        'type' => $t->type
+                    ];
+                })->toArray()
+            ]);
+
+            // Calculate cash-in and cash-out totals (using same logic as dashboard)
+            $cashInTransactions = $transactions->filter(function($transaction) {
+                $desc = strtolower($transaction->description ?? '');
+                return str_contains($desc, 'cash-in') || str_contains($desc, 'cashin');
+            });
+
+            $cashOutTransactions = $transactions->filter(function($transaction) {
+                $desc = strtolower($transaction->description ?? '');
+                return str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
+            });
+
+            \Log::info('Filtered transactions:', [
+                'cash_in_count' => $cashInTransactions->count(),
+                'cash_out_count' => $cashOutTransactions->count()
+            ]);
+
+            // Calculate cash-in total (amount sent to customers)
+            $cashInTotal = $cashInTransactions->sum(function($transaction) {
+                return $transaction->amount;
+            });
+
+            // Calculate cash-out total (cash given to customers) - using same logic as dashboard
+            $cashOutTotal = $cashOutTransactions->sum(function($transaction) {
+                $desc = $transaction->description ?? '';
+                
+                // Try to extract the deposit amount from description
+                if (preg_match('/\$([\d,]+\.?\d*)/', $desc, $matches)) {
+                    $depositAmount = floatval(str_replace(',', '', $matches[1]));
+                    
+                    // Calculate back to base cash amount
+                    // depositAmount = amount + fee
+                    // fee = amount * 0.02
+                    // depositAmount = amount + (amount * 0.02) = amount * 1.02
+                    // amount = depositAmount / 1.02
+                    return $depositAmount / 1.02;
+                }
+                
+                // Fallback: assume it's already the cash amount
+                return $transaction->amount;
+            });
+
+            // Calculate fees and profits
+            $cashInFees = $cashInTransactions->sum(function($transaction) {
+                // For cash-in: customer pays 2% more than what they get
+                return $transaction->amount * 0.02;
+            });
+
+            $cashOutFees = $cashOutTransactions->sum(function($transaction) {
+                $desc = $transaction->description ?? '';
+                if (preg_match('/\$([\d,]+\.?\d*)/', $desc, $matches)) {
+                    $depositAmount = floatval(str_replace(',', '', $matches[1]));
+                    $baseAmount = $depositAmount / 1.02;
+                    return $depositAmount - $baseAmount; // 2% fee
+                }
+                return 0;
+            });
+
+            // Calculate admin fees (0.5% of base amounts)
+            $adminFees = ($cashInTotal + $cashOutTotal) * 0.005;
+
+            // Calculate net profit
+            $totalFees = $cashInFees + $cashOutFees;
+            $netProfit = $totalFees - $adminFees;
+
+            // Format transaction details
+            $transactionDetails = $transactions->map(function($transaction) use ($agent) {
+                $desc = strtolower($transaction->description ?? '');
+                $isAdminFee = str_contains($desc, 'admin fee');
+                $isCashIn = !$isAdminFee && (str_contains($desc, 'cash-in') || str_contains($desc, 'cashin'));
+                $isCashOut = !$isAdminFee && (str_contains($desc, 'cash-out') || str_contains($desc, 'cashout'));
+                
+                $operationType = $isCashIn ? 'Cash In' : ($isCashOut ? 'Cash Out' : ($isAdminFee ? 'Fee' : 'Other'));
+                
+                // Extract customer info from metadata or related transaction
+                $metadata = $transaction->metadata ?? [];
+                $customerName = $metadata['customer_name'] ?? null;
+                $customerPhone = $metadata['customer_phone'] ?? null;
+                
+                // If not in metadata, try to get from related transaction (customer's transaction)
+                if (!$customerName && $transaction->relatedTransaction && $transaction->relatedTransaction->wallet) {
+                    $relatedWallet = $transaction->relatedTransaction->wallet;
+                    if ($relatedWallet->user) {
+                        $customerName = $relatedWallet->user->first_name . ' ' . $relatedWallet->user->last_name;
+                        $customerPhone = $customerPhone ?? $relatedWallet->user->phone;
+                    }
+                }
+                
+
+                
+                // Fallback to 'Customer' if still not found
+                $customerName = $customerName ?? 'Customer';
+                
+                // Calculate cash and wallet impacts
+                $displayAmount = $transaction->amount;
+                $cashImpact = 0;
+                $cashImpactLabel = '$0.00';
+                $walletImpact = 0;
+                $walletImpactLabel = '$0.00';
+                
+                if ($isCashIn) {
+                    // Cash-in: Agent receives cash and sends digital wallet amount to customer
+                    $cashReceived = $transaction->amount * 1.02;
+                    $cashImpact = $cashReceived;
+                    $cashImpactLabel = '+$' . number_format($cashReceived, 2);
+                    
+                    $walletDebit = $transaction->amount * 1.005; // amount + admin fee
+                    $walletImpact = -$walletDebit;
+                    $walletImpactLabel = '-$' . number_format($walletDebit, 2);
+                    
+                } elseif ($isCashOut) {
+                    // Extract cash amount given to customer
+                    $desc2 = $transaction->description ?? '';
+                    $cashGiven = 0;
+                    
+                    if (preg_match('/\$([\d,]+\.?\d*)/', $desc2, $matches)) {
+                        $depositAmount = floatval(str_replace(',', '', $matches[1]));
+                        $cashGiven = $depositAmount / 1.02; // Calculate base amount from deposit
+                        $totalDeposit = $depositAmount;
+                    } else {
+                        $cashGiven = $transaction->amount;
+                        $totalDeposit = $transaction->amount * 1.02;
+                    }
+                    
+                    // Display the cash amount, not the deposit amount
+                    $displayAmount = $cashGiven;
+                    $cashImpact = -$cashGiven;
+                    $cashImpactLabel = '-$' . number_format($cashGiven, 2);
+                    
+                    $walletImpact = $totalDeposit;
+                    $walletImpactLabel = '+$' . number_format($walletImpact, 2);
+                    
+                } elseif ($isAdminFee) {
+                    // Admin fee transaction
+                    $cashImpact = 0;
+                    $cashImpactLabel = '$0.00';
+                    
+                    $walletImpact = -$transaction->amount;
+                    $walletImpactLabel = '-$' . number_format($transaction->amount, 2);
+                }
+                
+                return [
+                    'id' => $transaction->id,
+                    'type' => $operationType,
+                    'amount' => (float) $displayAmount,
+                    'currency' => $transaction->wallet->currency ?? 'USD',
+                    'description' => $transaction->description,
+                    'customer_name' => $customerName,
+                    'customer_phone' => $customerPhone,
+                    'created_at' => $transaction->created_at->format('Y-m-d H:i:s'),
+                    'time' => $transaction->created_at->format('H:i'),
+                    'cash_impact' => $cashImpact,
+                    'cash_impact_label' => $cashImpactLabel,
+                    'wallet_impact' => $walletImpact,
+                    'wallet_impact_label' => $walletImpactLabel,
+                ];
+            });
+
+            \Log::info('Daily summary calculated successfully:', [
+                'date' => $date->format('Y-m-d'),
+                'cash_in_total' => $cashInTotal,
+                'cash_out_total' => $cashOutTotal,
+                'total_fees' => $totalFees,
+                'admin_fees' => $adminFees,
+                'net_profit' => $netProfit,
+                'transactions_count' => $transactions->count()
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'date' => $date->format('Y-m-d'),
+                    'stats' => [
+                        'today_cash_in' => number_format($cashInTotal, 2),
+                        'today_cash_out' => number_format($cashOutTotal, 2),
+                        'today_transactions_count' => $transactions->count(),
+                        'commission_earned' => '0.00',
+                        'digital_wallet_balance' => number_format($this->walletService->getWalletBalance($agent, 'USD'), 2),
+                        'cash_balance' => number_format($agent->agentStores()->first()->cash_balance ?? 0, 2),
+                        'cash_in_count' => $cashInTransactions->count(),
+                        'cash_out_count' => $cashOutTransactions->count(),
+                        'total_fees' => number_format($totalFees, 2),
+                        'admin_fees' => number_format($adminFees, 2),
+                        'net_profit' => number_format($netProfit, 2),
+                    ],
+                    'transactions' => $transactionDetails,
+                    'agent_info' => [
+                        'name' => $agent->first_name . ' ' . $agent->last_name,
+                        'email' => $agent->email,
+                        'phone' => $agent->phone,
+                    ]
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Error fetching daily summary: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch daily summary',
+            ], 500);
+        }
+    }
+
+    /**
+     * Update store opening hours
+     */
+    public function updateSchedule(Request $request): JsonResponse
+    {
+        try {
+            \Log::info('Update schedule request received:', [
+                'request_data' => $request->all(),
+                'schedule_keys' => array_keys($request->get('schedule', [])),
+            ]);
+
+            // Validate schedule structure
+            $validator = Validator::make($request->all(), [
+                'schedule' => 'required|array',
+                'schedule.monday' => 'required|array',
+                'schedule.tuesday' => 'required|array',
+                'schedule.wednesday' => 'required|array',
+                'schedule.thursday' => 'required|array',
+                'schedule.friday' => 'required|array',
+                'schedule.saturday' => 'required|array',
+                'schedule.sunday' => 'required|array',
+            ]);
+
+            if ($validator->fails()) {
+                \Log::error('Validation failed:', [
+                    'errors' => $validator->errors()->toArray(),
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors(),
+                ], 422);
+            }
+
+            // Manual validation for each day's data
+            $requiredDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+            $errors = [];
+            
+            foreach ($requiredDays as $day) {
+                if (!isset($request->schedule[$day])) {
+                    $errors[$day] = ['The ' . $day . ' field is required.'];
+                    continue;
+                }
+                
+                $dayData = $request->schedule[$day];
+                
+                if (!isset($dayData['isOpen']) || !is_bool($dayData['isOpen'])) {
+                    $errors[$day . '.isOpen'] = ['The isOpen field must be a boolean.'];
+                }
+                
+                if (!isset($dayData['startTime'])) {
+                    $errors[$day . '.startTime'] = ['The startTime field is required.'];
+                }
+                
+                if (!isset($dayData['endTime'])) {
+                    $errors[$day . '.endTime'] = ['The endTime field is required.'];
+                }
+            }
+            
+            if (!empty($errors)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $errors,
+                ], 422);
+            }
+
+            $agent = Auth::user();
+            $store = $agent->agentStores()->first();
+
+            if (!$store) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Agent store not found',
+                ], 404);
+            }
+
+            // Format the schedule data
+            $openingHours = [];
+            foreach ($request->schedule as $day => $data) {
+                $openingHours[$day] = [
+                    'isOpen' => $data['isOpen'],
+                    'startTime' => $data['startTime'],
+                    'endTime' => $data['endTime'],
+                ];
+            }
+
+            $store->opening_hours = $openingHours;
+            $store->save();
+
+            \Log::info('Schedule updated successfully for store:', [
+                'store_id' => $store->id,
+                'schedule' => $openingHours,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Store schedule updated successfully',
+                'data' => [
+                    'schedule' => $openingHours,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Error updating schedule: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update schedule',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
