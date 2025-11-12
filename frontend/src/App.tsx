@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import 'leaflet/dist/leaflet.css';
 
 // User Pages
 import UserDashboard from "./pages/user/Dashboard";
@@ -28,6 +29,9 @@ import ManageUsers from "./pages/admin/ManageUsers";
 import ManageAgents from "./pages/admin/ManageAgents";
 import ManageTransactions from "./pages/admin/ManageTransactions";
 import Reports from "./pages/admin/Reports";
+
+// ✅ Import the test component
+import TestAuth from "./pages/TestAuth";
 
 const queryClient = new QueryClient();
 
@@ -63,6 +67,9 @@ const App = () => (
           <Route path="/admin/transactions" element={<ManageTransactions />} />
           <Route path="/admin/reports" element={<Reports />} />
           
+          {/* ✅ Test Route for backend connection */}
+          <Route path="/test-auth" element={<TestAuth />} />
+
           {/* Catch-all 404 route */}
           <Route path="*" element={<NotFound />} />
         </Routes>
