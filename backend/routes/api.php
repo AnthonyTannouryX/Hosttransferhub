@@ -1,0 +1,130 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Api\AgentController;
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register API routes for your application. These
+| routes are loaded by the RouteServiceProvider and all of them will
+| be assigned to the "api" middleware group. Make something great!
+|
+*/
+
+// Public authentication routes
+Route::prefix('auth')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/verify-email', [AuthController::class, 'verifyEmail']);
+    Route::post('/resend-verification', [AuthController::class, 'resendVerification']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+});
+
+// Public exchange rate routes
+Route::prefix('exchange-rates')->group(function () {
+    Route::get('/', [App\Http\Controllers\Api\ExchangeRateController::class, 'getRates']);
+    Route::get('/rate', [App\Http\Controllers\Api\ExchangeRateController::class, 'getRate']);
+    Route::post('/convert', [App\Http\Controllers\Api\ExchangeRateController::class, 'convert']);
+    Route::get('/popular-pairs', [App\Http\Controllers\Api\ExchangeRateController::class, 'getPopularPairs']);
+    Route::get('/rate-change', [App\Http\Controllers\Api\ExchangeRateController::class, 'getRateChange']);
+});
+
+// Protected routes
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+
+    Route::get('/user', function (Request $request) {
+        return $request->user();
+    });
+
+    // Wallet routes
+    Route::prefix('wallet')->group(function () {
+        Route::get('/', [App\Http\Controllers\Api\WalletController::class, 'index']);
+        Route::get('/balance', [App\Http\Controllers\Api\WalletController::class, 'balance']);
+        Route::get('/{id}/balance', [App\Http\Controllers\Api\WalletController::class, 'getWalletBalance']);
+        Route::get('/transactions', [App\Http\Controllers\Api\WalletController::class, 'getAllTransactions']);
+        Route::post('/deposit', [App\Http\Controllers\Api\WalletController::class, 'deposit']);
+        Route::post('/withdraw', [App\Http\Controllers\Api\WalletController::class, 'withdraw']);
+        Route::post('/transfer', [App\Http\Controllers\Api\WalletController::class, 'transfer']);
+    });
+
+    // Payment method routes
+    Route::prefix('payment-methods')->group(function () {
+        Route::get('/', [App\Http\Controllers\Api\PaymentController::class, 'index']);
+        Route::post('/', [App\Http\Controllers\Api\PaymentController::class, 'store']);
+        Route::delete('/{id}', [App\Http\Controllers\Api\PaymentController::class, 'destroy']);
+        Route::post('/{id}/set-default', [App\Http\Controllers\Api\PaymentController::class, 'setDefault']);
+    });
+
+    // Agent routes
+    Route::prefix('agent')->group(function () {
+        Route::get('/stores', [App\Http\Controllers\Api\AgentController::class, 'stores']);
+        Route::post('/stores', [App\Http\Controllers\Api\AgentController::class, 'createStore']);
+        Route::post('/cash-in', [App\Http\Controllers\Api\AgentController::class, 'cashIn']);
+        Route::post('/cash-out', [App\Http\Controllers\Api\AgentController::class, 'cashOut']);
+    });
+
+    // Transfer routes
+    Route::prefix('transfers')->group(function () {
+        Route::get('/', [App\Http\Controllers\Api\TransferController::class, 'index']);
+        Route::get('/search', [App\Http\Controllers\Api\TransferController::class, 'search']);
+        Route::get('/{id}', [App\Http\Controllers\Api\TransferController::class, 'show']);
+        Route::post('/calculate-fees', [App\Http\Controllers\Api\TransferController::class, 'calculateFees']);
+        Route::post('/', [App\Http\Controllers\Api\TransferController::class, 'store']);
+        Route::put('/{id}/status', [App\Http\Controllers\Api\TransferController::class, 'updateStatus']);
+    });
+
+
+    // Subscription routes
+    Route::prefix('subscription')->group(function () {
+        Route::get('/plans', [App\Http\Controllers\Api\SubscriptionController::class, 'plans']);
+        Route::get('/current', [App\Http\Controllers\Api\SubscriptionController::class, 'current']);
+        Route::get('/usage', [App\Http\Controllers\Api\SubscriptionController::class, 'usage']);
+        Route::post('/subscribe', [App\Http\Controllers\Api\SubscriptionController::class, 'subscribe']);
+        Route::post('/cancel', [App\Http\Controllers\Api\SubscriptionController::class, 'cancel']);
+    });
+
+    // User search routes
+    Route::prefix('users')->group(function () {
+        Route::get('/search', [App\Http\Controllers\Api\UserController::class, 'search']);
+        Route::get('/{id}', [App\Http\Controllers\Api\UserController::class, 'show']);
+    });
+
+    // Beneficiaries routes
+    Route::prefix('beneficiaries')->group(function () {
+        Route::get('/', [App\Http\Controllers\Api\BeneficiaryController::class, 'index']);
+        Route::post('/', [App\Http\Controllers\Api\BeneficiaryController::class, 'store']);
+        Route::put('/{id}', [App\Http\Controllers\Api\BeneficiaryController::class, 'update']);
+        Route::delete('/{id}', [App\Http\Controllers\Api\BeneficiaryController::class, 'destroy']);
+    });
+
+    // Wallet routes
+    Route::prefix('wallets')->group(function () {
+        Route::get('/', [App\Http\Controllers\Api\WalletController::class, 'index']);
+        Route::get('/{id}', [App\Http\Controllers\Api\WalletController::class, 'show']);
+        Route::get('/{id}/transactions', [App\Http\Controllers\Api\WalletController::class, 'transactions']);
+    });
+
+    // Admin routes
+    Route::prefix('admin')->group(function () {
+        Route::get('/dashboard', [App\Http\Controllers\Api\AdminController::class, 'dashboard']);
+        Route::get('/wallet-transactions', [App\Http\Controllers\Api\AdminController::class, 'walletTransactions']);
+        Route::get('/transfers', [App\Http\Controllers\Api\AdminController::class, 'getTransfers']);
+        Route::put('/transfers/{id}/status', [App\Http\Controllers\Api\AdminController::class, 'updateTransferStatus']);
+
+        // Configuration routes
+        Route::get('/config', [App\Http\Controllers\Api\ConfigController::class, 'getConfig']);
+        Route::put('/config', [App\Http\Controllers\Api\ConfigController::class, 'updateConfig']);
+        Route::get('/processing-modes', [App\Http\Controllers\Api\ConfigController::class, 'getProcessingModes']);
+    });
+});
+Route::get('/agent-stores', [AgentController::class, 'publicStores']);
+Route::get('/public/stores', [App\Http\Controllers\Api\AgentController::class, 'filteredPublicStores']);
+Route::get('/public/store-suggestions', [App\Http\Controllers\Api\AgentController::class, 'storeSuggestions']);
+
