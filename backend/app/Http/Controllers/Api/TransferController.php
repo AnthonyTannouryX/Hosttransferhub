@@ -9,6 +9,7 @@ use App\Repositories\TransferRepository;
 use App\Repositories\WalletRepository;
 use App\Models\Transfer;
 use App\Models\Beneficiary;
+use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use Illuminate\Http\Request;
@@ -245,6 +246,16 @@ class TransferController extends Controller
                 'plan_name' => $user->currentPlan?->name ?? 'Free',
             ]);
 
+            // If express transfer, complete it immediately
+            if ($speedTier === 'express') {
+                $transfer->status = 'completed';
+                $transfer->completed_at = now();
+                $transfer->save();
+
+                // Process wallet transactions immediately
+                $this->processWalletTransactions($transfer);
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Transfer created successfully',
@@ -258,6 +269,7 @@ class TransferController extends Controller
                     'status' => $transfer->status,
                     'speed_tier' => $transfer->speed_tier,
                     'created_at' => $transfer->created_at,
+                    'completed_at' => $transfer->completed_at,
                 ],
             ], 201);
 

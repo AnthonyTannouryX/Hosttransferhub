@@ -3,7 +3,6 @@ import { Navigation } from "@/components/Navigation";
 import { StatCard } from "@/components/StatCard";
 import { WalletBalanceCard } from "@/components/WalletBalanceCard";
 import { WalletTransactionItem } from "@/components/WalletTransactionItem";
-import { LiveExchangeRates } from "@/components/LiveExchangeRates";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -36,13 +35,13 @@ export default function UserDashboard() {
     try {
       const [walletsData, transactionsData, dashboardStats, transfersData] = await Promise.all([
         walletService.getWallets(),
-        walletService.getTransactions(undefined, 5),
+        walletService.getTransactions(undefined, 3),
         transferService.getDashboardStats(),
         transferService.getTransfers()
       ]);
       setWallets(walletsData || []);
       setWalletTransactions(transactionsData || []);
-      setTransfers((transfersData?.transfers || []).slice(0, 5)); // Get latest 5 transfers
+      setTransfers((transfersData?.transfers || []).slice(0, 3)); // Get latest 3 transfers
       
       // Set statistics from dashboard API
       if (dashboardStats?.success && dashboardStats?.statistics) {
@@ -139,14 +138,8 @@ export default function UserDashboard() {
     navigate(`/user/tracking?ref=${transferId}`);
   };
 
-  const notifications = [
-    { id: "1", type: "success", message: "Transfer to John Smith completed successfully", time: "2 hours ago" },
-    { id: "2", type: "info", message: "New agent store opened near you", time: "4 hours ago" },
-    { id: "3", type: "warning", message: "KYC verification required for transfers over $5,000", time: "1 day ago" },
-  ];
 
   const quickActions = [
-    { title: "Send Money", description: "Transfer funds internationally", icon: Send, link: "/user/new-transfer", color: "primary" },
     { title: "Track Transfer", description: "Monitor your transfers", icon: Clock, link: "/user/tracking", color: "secondary" },
     { title: "Find Agents", description: "Locate nearby agent stores", icon: MapPin, link: "/user/agents", color: "success" },
     { title: "Add Beneficiary", description: "Save recipient details", icon: Users, link: "/user/beneficiaries", color: "warning" },
@@ -167,24 +160,11 @@ export default function UserDashboard() {
       <main className="container mx-auto px-4 py-8">
         {/* Welcome Section */}
         <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">
-                {getGreeting()}{user?.first_name ? `, ${user.first_name}` : ' there'}!
-              </h1>
-              <p className="text-muted-foreground">Here's your transfer activity overview</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm">
-                <Bell className="w-4 h-4 mr-2" />
-                Notifications
-                <Badge variant="destructive" className="ml-2">3</Badge>
-              </Button>
-              <Button variant="outline" size="sm">
-                <Globe className="w-4 h-4 mr-2" />
-                Exchange Rates
-              </Button>
-            </div>
+          <div>
+            <h1 className="text-3xl font-bold mb-2">
+              {getGreeting()}{user?.first_name ? `, ${user.first_name}` : ' there'}!
+            </h1>
+            <p className="text-muted-foreground">Here's your transfer activity overview</p>
           </div>
         </div>
 
@@ -215,47 +195,6 @@ export default function UserDashboard() {
             variant="default"
           />
         </div>
-
-        {/* Wallet Section */}
-        {wallets && wallets.length > 0 && (
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-2xl font-bold mb-2">Your Wallets</h2>
-                <p className="text-muted-foreground">Manage your multi-currency wallet balances</p>
-              </div>
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => navigate('/settings')}
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Funds
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => navigate('/settings')}
-                >
-                  <WalletIcon className="w-4 h-4 mr-2" />
-                  Manage
-                </Button>
-              </div>
-            </div>
-            
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {wallets.map((wallet) => (
-                <WalletBalanceCard
-                  key={wallet.id}
-                  wallet={wallet}
-                  onDeposit={handleWalletDeposit}
-                  onWithdraw={handleWalletWithdraw}
-                />
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Wallet Actions */}
         <div className="mb-8">
@@ -292,7 +231,7 @@ export default function UserDashboard() {
         </div>
 
         {/* Quick Actions */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
           {quickActions.map((action, index) => {
             const Icon = action.icon;
             const colorClasses = {
@@ -320,36 +259,6 @@ export default function UserDashboard() {
           })}
         </div>
 
-        {/* Exchange Rates & Notifications */}
-        <div className="grid gap-6 md:grid-cols-2 mb-8">
-          <LiveExchangeRates />
-
-          <Card className="shadow-card border-none">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bell className="w-5 h-5 text-warning" />
-                Recent Notifications
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {notifications.map((notification) => (
-                  <div key={notification.id} className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-smooth">
-                    <div className={`w-2 h-2 rounded-full mt-2 ${
-                      notification.type === 'success' ? 'bg-success' : 
-                      notification.type === 'warning' ? 'bg-warning' : 'bg-primary'
-                    }`} />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">{notification.message}</p>
-                      <p className="text-xs text-muted-foreground">{notification.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* Recent Transactions */}
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Transfer Transactions */}
@@ -372,7 +281,7 @@ export default function UserDashboard() {
                 </div>
               ) : transfers.length > 0 ? (
                 <div className="space-y-4">
-                  {transfers.map((transfer) => (
+                  {transfers.slice(0, 3).map((transfer) => (
                     <div 
                       key={transfer.id} 
                       onClick={() => handleTransferClick(transfer.transfer_reference)}
@@ -448,7 +357,7 @@ export default function UserDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {walletTransactions.map((transaction) => (
+                  {walletTransactions.slice(0, 3).map((transaction) => (
                     <WalletTransactionItem
                       key={transaction.id}
                       transaction={transaction}
