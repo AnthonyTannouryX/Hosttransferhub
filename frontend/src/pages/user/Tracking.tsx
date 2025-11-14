@@ -309,7 +309,7 @@ export default function Tracking() {
                     {transfer.speed_tier === 'express' ? 'Express Transfer' : 'Standard Transfer'}
                   </span>
                   <Badge variant="outline" className="ml-auto">
-                    {transfer.speed_tier === 'express' ? '1-2 hours' : '1-2 days'}
+                    {transfer.speed_tier === 'express' ? 'Instant' : '1-2 hours'}
                   </Badge>
                 </div>
 
@@ -354,8 +354,8 @@ export default function Tracking() {
 
                     <div className="flex items-center gap-3">
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-                        transfer.status === 'processing' || transfer.status === 'completed' 
-                          ? 'bg-primary text-white' 
+                        transfer.status === 'processing' || transfer.status === 'completed'
+                          ? 'bg-primary text-white'
                           : 'bg-muted text-muted-foreground'
                       }`}>
                         2
@@ -368,8 +368,8 @@ export default function Tracking() {
 
                     <div className="flex items-center gap-3">
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-                        transfer.status === 'completed' 
-                          ? 'bg-green-500 text-white' 
+                        transfer.status === 'completed'
+                          ? 'bg-green-500 text-white'
                           : 'bg-muted text-muted-foreground'
                       }`}>
                         3

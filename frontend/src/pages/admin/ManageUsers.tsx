@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Search, MoreVertical, Shield, Ban, Key, Users, TrendingUp, DollarSign, Clock, Filter, RefreshCw, Download, Eye, CheckCircle, XCircle, AlertTriangle, Mail, Phone, Calendar, User as UserIcon, Globe } from "lucide-react";
+import { Search, MoreVertical, Shield, Ban, Users, TrendingUp, Clock, Filter, RefreshCw } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
@@ -32,8 +31,6 @@ export default function ManageUsers() {
     per_page: 20,
     total: 0
   });
-  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
-  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
 
   // Fetch users from backend
   const fetchUsers = async () => {
@@ -84,7 +81,6 @@ export default function ManageUsers() {
             title: "User Suspended",
             description: `${getUserName(user)} has been suspended successfully.`,
           });
-          // Refresh the users list
           fetchUsers();
         } else {
           toast({
@@ -100,7 +96,6 @@ export default function ManageUsers() {
             title: "User Unsuspended",
             description: `${getUserName(user)} has been unsuspended successfully.`,
           });
-          // Refresh the users list
           fetchUsers();
         } else {
           toast({
@@ -109,12 +104,6 @@ export default function ManageUsers() {
             variant: "destructive",
           });
         }
-      } else {
-        // For other actions, show the generic toast
-        toast({
-          title: `${action} User`,
-          description: `${getUserName(user)} has been ${action.toLowerCase()}.`,
-        });
       }
     } catch (error) {
       console.error(`Failed to ${action.toLowerCase()} user:`, error);
@@ -125,10 +114,6 @@ export default function ManageUsers() {
       });
     }
   };
-
-  const handleViewDetails = (user: AdminUser) => {
-    setSelectedUser(user);
-    };
 
   const handleRefresh = () => {
     fetchUsers();
@@ -166,16 +151,10 @@ export default function ManageUsers() {
               <h1 className="text-3xl font-bold mb-2">Manage Users</h1>
               <p className="text-muted-foreground">View and manage all registered users</p>
             </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading}>
-                <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-                Refresh
-              </Button>
-              <Button variant="outline" size="sm">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
-            </div>
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading}>
+              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
           </div>
         </div>
 
@@ -227,11 +206,11 @@ export default function ManageUsers() {
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Pending Verification</p>
-                  <p className="text-2xl font-bold text-warning">{loading ? "..." : userStats.pending}</p>
+                  <p className="text-sm text-muted-foreground mb-1">Suspended Users</p>
+                  <p className="text-2xl font-bold text-destructive">{loading ? "..." : userStats.suspended}</p>
                 </div>
-                <div className="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center">
-                  <Clock className="w-6 h-6 text-warning" />
+                <div className="w-12 h-12 rounded-xl bg-destructive/10 flex items-center justify-center">
+                  <Ban className="w-6 h-6 text-destructive" />
                 </div>
               </div>
             </CardContent>
@@ -285,16 +264,10 @@ export default function ManageUsers() {
         {/* Users Table */}
         <Card className="shadow-card border-none">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-primary" />
-                Personal Users ({loading ? "..." : users.length})
-              </CardTitle>
-              <Button>
-                <Download className="w-4 h-4 mr-2" />
-                Export Data
-              </Button>
-            </div>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
+              Personal Users ({loading ? "..." : users.length})
+            </CardTitle>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -343,69 +316,24 @@ export default function ManageUsers() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge 
-                        variant={user.status === "active" ? "default" : user.status === "suspended" ? "destructive" : "secondary"}
-                        className={user.status === "active" ? "bg-success/10 text-success" : user.status === "suspended" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"}
-                      >
-                        {user.status}
-                      </Badge>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleViewDetails(user)}>
-                            <Eye className="w-4 h-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          {!user.email_verified && (
-                            <DropdownMenuItem onClick={() => handleAction("Verify", user)}>
-                              <Shield className="w-4 h-4 mr-2" />
-                              Verify User
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem onClick={() => handleAction("Reset Password", user)}>
-                            <Key className="w-4 h-4 mr-2" />
-                            Reset Password
-                          </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            onClick={() => handleAction(user.status === "suspended" ? "Unsuspend" : "Suspend", user)}
-                            className="text-destructive"
-                          >
-                            <Ban className="w-4 h-4 mr-2" />
-                            {user.status === "suspended" ? "Unsuspend User" : "Suspend User"}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => handleAction(user.status === "suspended" ? "Unsuspend" : "Suspend", user)}
+                          className="text-destructive"
+                        >
+                          <Ban className="w-4 h-4 mr-2" />
+                          {user.status === "suspended" ? "Unsuspend User" : "Suspend User"}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                    <div>
-                      <p className="text-muted-foreground mb-1">Joined</p>
-                      <p className="font-medium">{formatDate(user.created_at)}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground mb-1">User Type</p>
-                      <p className="font-medium capitalize">{user.user_type}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground mb-1">Email Status</p>
-                      <p className="font-medium">{user.email_verified ? "Verified" : "Unverified"}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground mb-1">Status</p>
-                      <div className="flex items-center gap-2">
-                        {user.status === "active" && <CheckCircle className="w-4 h-4 text-success" />}
-                        {user.status === "suspended" && <XCircle className="w-4 h-4 text-destructive" />}
-                        {user.status === "pending" && <Clock className="w-4 h-4 text-warning" />}
-                        <span className="capitalize">{user.status}</span>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               ))}
                 
@@ -426,198 +354,6 @@ export default function ManageUsers() {
           </CardContent>
         </Card>
       </main>
-
-      {/* User Details Modal */}
-      <Dialog open={!!selectedUser} onOpenChange={(open) => {
-        if (!open) {
-          setSelectedUser(null);
-        }
-      }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <UserIcon className="w-5 h-5" />
-              User Details
-            </DialogTitle>
-          </DialogHeader>
-          
-          {selectedUser && (
-            <div className="space-y-6">
-              {/* User Header */}
-              <div className="flex items-start gap-4 p-4 bg-muted/50 rounded-lg">
-                <div className="w-16 h-16 rounded-full gradient-primary flex items-center justify-center text-white font-semibold text-xl">
-                  {getUserInitials(selectedUser)}
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-2xl font-bold">{getUserName(selectedUser)}</h3>
-                  <p className="text-muted-foreground">{selectedUser.email}</p>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Badge 
-                      variant={selectedUser.status === "active" ? "default" : selectedUser.status === "suspended" ? "destructive" : "secondary"}
-                      className={selectedUser.status === "active" ? "bg-success/10 text-success" : selectedUser.status === "suspended" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"}
-                    >
-                      {selectedUser.status}
-                    </Badge>
-                    {selectedUser.email_verified && (
-                      <Badge variant="outline" className="bg-success/10 text-success border-success">
-                        <Shield className="w-3 h-3 mr-1" />
-                        Verified
-                      </Badge>
-                    )}
-                    <Badge variant="outline" className="capitalize">
-                      {selectedUser.user_type}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-
-              {/* User Information Grid */}
-              <div className="grid gap-6 md:grid-cols-2">
-                {/* Personal Information */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <UserIcon className="w-4 h-4" />
-                      Personal Information
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center gap-3">
-                      <Mail className="w-4 h-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Email</p>
-                        <p className="font-medium">{selectedUser.email}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Phone className="w-4 h-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Phone</p>
-                        <p className="font-medium">{selectedUser.phone}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Joined</p>
-                        <p className="font-medium">{formatDate(selectedUser.created_at)}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Last Updated</p>
-                        <p className="font-medium">{formatDate(selectedUser.updated_at)}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Account Status */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Shield className="w-4 h-4" />
-                      Account Status
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Email Verification</span>
-                      <div className="flex items-center gap-2">
-                        {selectedUser.email_verified ? (
-                          <CheckCircle className="w-4 h-4 text-success" />
-                        ) : (
-                          <XCircle className="w-4 h-4 text-destructive" />
-                        )}
-                        <span className={`text-sm font-medium ${selectedUser.email_verified ? 'text-success' : 'text-destructive'}`}>
-                          {selectedUser.email_verified ? 'Verified' : 'Unverified'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Account Status</span>
-                      <div className="flex items-center gap-2">
-                        {selectedUser.status === "active" && <CheckCircle className="w-4 h-4 text-success" />}
-                        {selectedUser.status === "suspended" && <XCircle className="w-4 h-4 text-destructive" />}
-                        {selectedUser.status === "pending" && <Clock className="w-4 h-4 text-warning" />}
-                        <span className={`text-sm font-medium capitalize ${
-                          selectedUser.status === "active" ? "text-success" : 
-                          selectedUser.status === "suspended" ? "text-destructive" : "text-warning"
-                        }`}>
-                          {selectedUser.status}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">User Type</span>
-                      <Badge variant="outline" className="capitalize">
-                        {selectedUser.user_type}
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* User ID and Technical Details */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Globe className="w-4 h-4" />
-                    Technical Details
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">User ID</span>
-                    <code className="text-xs bg-muted px-2 py-1 rounded">{selectedUser.id}</code>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Created At</span>
-                    <span className="text-sm font-medium">{new Date(selectedUser.created_at).toLocaleString()}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Last Updated</span>
-                    <span className="text-sm font-medium">{new Date(selectedUser.updated_at).toLocaleString()}</span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t">
-                <Button variant="outline" onClick={() => setSelectedUser(null)}>
-                  Close
-                </Button>
-                {!selectedUser.email_verified && (
-                  <Button onClick={() => {
-                    handleAction("Verify", selectedUser);
-                    setSelectedUser(null);
-                  }}>
-                    <Shield className="w-4 h-4 mr-2" />
-                    Verify User
-                  </Button>
-                )}
-                <Button variant="outline" onClick={() => {
-                  handleAction("Reset Password", selectedUser);
-                }}>
-                  <Key className="w-4 h-4 mr-2" />
-                  Reset Password
-                </Button>
-                <Button 
-                  variant="destructive" 
-                  onClick={() => {
-                    handleAction(selectedUser.status === "suspended" ? "Unsuspend" : "Suspend", selectedUser);
-                    setSelectedUser(null);
-                  }}
-                >
-                  <Ban className="w-4 h-4 mr-2" />
-                  {selectedUser.status === "suspended" ? "Unsuspend User" : "Suspend User"}
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

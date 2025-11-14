@@ -232,7 +232,7 @@ export default function TransactionHistory() {
         </div>
 
         {/* Statistics Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           <Card className="shadow-lg border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
@@ -283,25 +283,6 @@ export default function TransactionHistory() {
                 </div>
                 <div className="w-14 h-14 bg-blue-500/10 rounded-full flex items-center justify-center">
                   <Activity className="w-7 h-7 text-blue-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-lg border-2 border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-purple-500/10">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground mb-1">Success Rate</p>
-                  <p className="text-3xl font-bold text-purple-600">
-                    {stats.totalTransfers > 0 ? Math.round((stats.completed / stats.totalTransfers) * 100) : 0}%
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    {stats.failed > 0 && <span className="text-red-600">{stats.failed} failed</span>}
-                  </p>
-                </div>
-                <div className="w-14 h-14 bg-purple-500/10 rounded-full flex items-center justify-center">
-                  <BarChart3 className="w-7 h-7 text-purple-600" />
                 </div>
               </div>
             </CardContent>

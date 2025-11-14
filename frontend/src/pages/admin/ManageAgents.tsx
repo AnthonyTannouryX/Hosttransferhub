@@ -266,20 +266,10 @@ export default function ManageAgents() {
               <h1 className="text-3xl font-bold mb-2">Manage Agents</h1>
               <p className="text-muted-foreground">View and manage partner stores and agents</p>
             </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={loadAgents}>
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Refresh
-              </Button>
-              <Button variant="outline" size="sm" onClick={loadPerformanceStats}>
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Refresh Stats
-              </Button>
-              <Button variant="outline" size="sm">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
-            </div>
+            <Button variant="outline" size="sm" onClick={loadAgents}>
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Refresh
+            </Button>
           </div>
         </div>
 
@@ -351,257 +341,54 @@ export default function ManageAgents() {
                   <BarChart3 className="w-5 h-5 text-primary" />
                   Agent Performance Overview
                 </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Key performance metrics and top performing agents
-                </p>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6">
-                  {/* Total Transactions */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <Activity className="w-4 h-4" />
-                      Total Transactions
-                    </div>
-                    <div className="text-2xl font-bold">{performanceStats.total_transactions.toLocaleString()}</div>
-                    <div className="text-sm text-muted-foreground">
-                      All cash-in & cash-out transactions
-                    </div>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div className="p-4 rounded-lg border">
+                    <p className="text-sm text-muted-foreground mb-1">Total Transactions</p>
+                    <p className="text-2xl font-bold">{performanceStats.total_transactions.toLocaleString()}</p>
                   </div>
 
-                  {/* Total Cash In */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <TrendingUp className="w-4 h-4" />
-                      Total Cash In
-                    </div>
-                    <div className="text-2xl font-bold text-green-600">${performanceStats.total_cash_in.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                    <div className="text-sm text-muted-foreground">
-                      Cash received from customers
-                    </div>
+                  <div className="p-4 rounded-lg border">
+                    <p className="text-sm text-muted-foreground mb-1">Total Cash In</p>
+                    <p className="text-2xl font-bold text-green-600">${performanceStats.total_cash_in.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                   </div>
 
-                  {/* Total Cash Out */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <TrendingUp className="w-4 h-4 rotate-180" />
-                      Total Cash Out
-                    </div>
-                    <div className="text-2xl font-bold text-blue-600">${performanceStats.total_cash_out.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                    <div className="text-sm text-muted-foreground">
-                      Cash given to customers
-                    </div>
+                  <div className="p-4 rounded-lg border">
+                    <p className="text-sm text-muted-foreground mb-1">Total Cash Out</p>
+                    <p className="text-2xl font-bold text-blue-600">${performanceStats.total_cash_out.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                   </div>
 
-                  {/* Admin Revenue */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <Target className="w-4 h-4" />
-                      Admin Revenue
-                    </div>
-                    <div className="text-2xl font-bold text-purple-600">${performanceStats.total_admin_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                    <div className="text-sm text-muted-foreground">
-                      Total system revenue
-                    </div>
-                  </div>
-                </div>
-
-                {/* Additional Stats Row */}
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6">
-                  {/* Active Agents */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <Users className="w-4 h-4" />
-                      Active Agents
-                    </div>
-                    <div className="text-2xl font-bold text-green-600">{performanceStats.total_active_agents}</div>
-                    <div className="text-sm text-muted-foreground">
-                      Currently active
-                    </div>
-                  </div>
-
-                  {/* Agent Commissions */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <DollarSign className="w-4 h-4" />
-                      Agent Commissions
-                    </div>
-                    <div className="text-2xl font-bold text-orange-600">${performanceStats.total_commissions_earned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                    <div className="text-sm text-muted-foreground">
-                      Total agent earnings
-                    </div>
-                  </div>
-
-                  {/* Volume Processed */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <TrendingUp className="w-4 h-4" />
-                      Volume Processed
-                    </div>
-                    <div className="text-2xl font-bold">${performanceStats.total_volume_processed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                    <div className="text-sm text-muted-foreground">
-                      Total transaction volume
-                    </div>
-                  </div>
-
-                  {/* Success Rate */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <Target className="w-4 h-4" />
-                      Success Rate
-                    </div>
-                    <div className="text-2xl font-bold text-blue-600">{performanceStats.average_success_rate}%</div>
-                    <div className="text-sm text-muted-foreground">
-                      Average completion rate
-                    </div>
+                  <div className="p-4 rounded-lg border">
+                    <p className="text-sm text-muted-foreground mb-1">Admin Revenue</p>
+                    <p className="text-2xl font-bold text-purple-600">${performanceStats.total_admin_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                   </div>
                 </div>
 
                 {/* Top Performers */}
-                {performanceStats.top_performers.length > 0 ? (
-                  <div className="border-t pt-6">
-                    <div className="flex items-center justify-between mb-6">
-                      <h4 className="font-semibold text-lg flex items-center gap-2">
-                        <Award className="w-5 h-5 text-yellow-500" />
-                        Top Performing Agents
-                      </h4>
-                      <Badge variant="secondary" className="bg-yellow-50 text-yellow-700 border-yellow-200">
-                        {performanceStats.top_performers.length} Agents
-                      </Badge>
-                    </div>
-                    
-                    <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
-                      {performanceStats.top_performers.map((performer, index) => {
-                        const isFirst = index === 0;
-                        const isSecond = index === 1;
-                        const isThird = index === 2;
-                        
-                        return (
-                          <div key={performer.id} className={`relative p-6 rounded-xl border-2 transition-all hover:shadow-lg ${
-                            isFirst ? 'border-yellow-200 bg-gradient-to-br from-yellow-50 to-orange-50' :
-                            isSecond ? 'border-gray-200 bg-gradient-to-br from-gray-50 to-slate-50' :
-                            'border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-50'
-                          }`}>
-                            {/* Ranking Badge */}
-                            <div className={`absolute -top-3 -right-3 w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-lg ${
-                              isFirst ? 'bg-yellow-500' :
-                              isSecond ? 'bg-gray-400' :
-                              'bg-amber-600'
-                            }`}>
-                              {index + 1}
-                            </div>
-                            
-                            {/* Medal Icon for top 3 */}
-                            {isFirst && (
-                              <div className="absolute -top-2 -left-2">
-                                <Award className="w-6 h-6 text-yellow-500" />
+                {performanceStats.top_performers.length > 0 && (
+                  <div className="mt-6 border-t pt-6">
+                    <h4 className="font-semibold mb-4">Top Performing Agents</h4>
+                    <div className="space-y-3">
+                      {performanceStats.top_performers.map((performer, index) => (
+                        <div key={performer.id} className="p-4 rounded-lg border bg-muted/30">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center font-bold text-yellow-700">
+                                {index + 1}
                               </div>
-                            )}
-                            
-                            {/* Agent Info */}
-                            <div className="mb-4">
-                              <div className="flex items-center gap-3 mb-2">
-                                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                                  <Building2 className="w-6 h-6 text-primary" />
-                                </div>
-                                <div>
-                                  <h5 className="font-semibold text-lg">{performer.name}</h5>
-                                  <p className="text-sm text-muted-foreground">{performer.store_name}</p>
-                                </div>
+                              <div>
+                                <p className="font-semibold">{performer.name}</p>
+                                <p className="text-sm text-muted-foreground">{performer.store_name}</p>
                               </div>
                             </div>
-                            
-                            {/* Performance Metrics */}
-                            <div className="grid grid-cols-2 gap-4 mb-4">
-                              <div className="text-center p-3 rounded-lg bg-white/50">
-                                <div className="text-2xl font-bold text-primary">{performer.transactions_count}</div>
-                                <div className="text-xs text-muted-foreground">Transactions</div>
-                              </div>
-                              <div className="text-center p-3 rounded-lg bg-white/50">
-                                <div className="text-2xl font-bold text-green-600">${performer.commissions_earned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                                <div className="text-xs text-muted-foreground">Earned</div>
-                              </div>
-                            </div>
-                            
-                            {/* Additional Stats */}
-                            <div className="space-y-2">
-                              <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">Cash In:</span>
-                                <span className="font-medium text-green-600">${performer.cash_in.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                              </div>
-                              <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">Cash Out:</span>
-                                <span className="font-medium text-blue-600">${performer.cash_out.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                              </div>
-                              <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">Volume Processed:</span>
-                                <span className="font-medium">${performer.volume_processed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                              </div>
-                              <div className="flex justify-between items-center pt-2 border-t">
-                                <span className="text-sm font-semibold text-muted-foreground">Admin Revenue:</span>
-                                <span className="font-bold text-purple-600">${performer.admin_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                              </div>
-                            </div>
-                            
-                            {/* Performance Badge */}
-                            <div className="mt-4 flex justify-center">
-                              <Badge variant={isFirst ? "default" : "secondary"} className={
-                                isFirst ? "bg-yellow-100 text-yellow-800 border-yellow-200" :
-                                isSecond ? "bg-gray-100 text-gray-800 border-gray-200" :
-                                "bg-amber-100 text-amber-800 border-amber-200"
-                              }>
-                                {isFirst ? "🥇 Top Performer" :
-                                 isSecond ? "🥈 Runner Up" :
-                                 "🥉 Third Place"}
-                              </Badge>
+                            <div className="text-right">
+                              <p className="font-semibold">{performer.transactions_count} Transactions</p>
+                              <p className="text-sm text-green-600">${performer.commissions_earned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Earned</p>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                    
-                    {/* Summary Stats */}
-                    <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                      <div className="flex items-center gap-2 text-blue-800 mb-2">
-                        <TrendingUp className="w-4 h-4" />
-                        <span className="font-medium text-sm">Performance Summary</span>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
-                        <div>
-                          <p className="text-blue-700">
-                            <span className="font-medium">{performanceStats.top_performers.reduce((sum, p) => sum + p.transactions_count, 0)}</span> total transactions
-                          </p>
                         </div>
-                        <div>
-                          <p className="text-blue-700">
-                            <span className="font-medium">${performanceStats.top_performers.reduce((sum, p) => sum + p.volume_processed, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> total volume
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-blue-700">
-                            <span className="font-medium">${performanceStats.top_performers.reduce((sum, p) => sum + p.commissions_earned, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> agent earnings
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-blue-700">
-                            <span className="font-medium">${performanceStats.top_performers.reduce((sum, p) => sum + p.admin_revenue, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> admin revenue
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="border-t pt-6">
-                    <div className="text-center py-12">
-                      <Award className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-                      <h4 className="font-medium text-lg text-muted-foreground mb-2">No Performance Data Yet</h4>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Top performing agents will appear here once they start processing cash-in and cash-out transactions
-                      </p>
-                      <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm">
-                        <Clock className="w-4 h-4" />
-                        Performance rankings update in real-time
-                      </div>
+                      ))}
                     </div>
                   </div>
                 )}

@@ -1,20 +1,18 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Navigation } from "@/components/Navigation";
-import { WalletSelector } from "@/components/WalletSelector";
 import { FeeCalculator } from "@/components/FeeCalculator";
 import { WalletBalanceDisplay } from "@/components/WalletBalanceDisplay";
 import { PlanInfoCard } from "@/components/PlanInfoCard";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { ArrowRight, Info, Zap, Clock, Wallet as WalletIcon, User, Smartphone } from "lucide-react";
+import { Info, Zap, Clock, Wallet as WalletIcon, User, Smartphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { walletService, Wallet, FeeCalculation } from "@/services/walletService";
-import { exchangeRateService } from "@/services/exchangeRateService";
 import { subscriptionService, SubscriptionPlan, MonthlyUsage } from "@/services/subscriptionService";
 import { beneficiaryService, Beneficiary } from "@/services/beneficiaryService";
 import { transferService, CreateTransferRequest } from "@/services/transferService";
@@ -41,9 +39,7 @@ export default function NewTransfer() {
     setFees(feeData);
   };
   const [loading, setLoading] = useState(false);
-  const [exchangeRate, setExchangeRate] = useState<number>(0.92);
-  const [fromCurrency, setFromCurrency] = useState<string>("USD");
-  const [toCurrency, setToCurrency] = useState<string>("EUR");
+  const currency = "USD"; // Fixed currency
   const [userPlan, setUserPlan] = useState<SubscriptionPlan | null>(null);
   const [monthlyUsage, setMonthlyUsage] = useState<MonthlyUsage | null>(null);
   const { toast } = useToast();
@@ -51,14 +47,9 @@ export default function NewTransfer() {
   useEffect(() => {
     loadWallets();
     loadBeneficiaries();
-    loadExchangeRate();
     loadUserPlan();
     loadMonthlyUsage();
   }, []);
-
-  useEffect(() => {
-    loadExchangeRate();
-  }, [fromCurrency, toCurrency]);
 
   // Handle beneficiary data passed from beneficiaries page
   useEffect(() => {
@@ -161,16 +152,6 @@ export default function NewTransfer() {
     }
   };
 
-  const loadExchangeRate = async () => {
-    try {
-      const rate = await exchangeRateService.getRate(fromCurrency, toCurrency);
-      setExchangeRate(rate);
-    } catch (error) {
-      console.error('Failed to load exchange rate:', error);
-      // Keep the default rate if API fails
-    }
-  };
-
   const loadUserPlan = async () => {
     try {
       const plan = await subscriptionService.getCurrentPlan();
@@ -236,7 +217,7 @@ export default function NewTransfer() {
         const transferData: CreateTransferRequest = {
           beneficiary_id: selectedBeneficiary,
           amount: parseFloat(amount),
-          currency: fromCurrency,
+          currency: currency,
           speed_tier: speedTier,
           description: `Transfer to ${beneficiaries.find(b => b.id === selectedBeneficiary)?.name || 'beneficiary'}`
         };
@@ -289,7 +270,6 @@ export default function NewTransfer() {
       <main className="container mx-auto px-4 py-6 max-w-7xl">
         <div className="mb-6">
           <h1 className="text-2xl font-bold mb-1">Send Money</h1>
-          <p className="text-muted-foreground text-sm">Transfer funds internationally with competitive rates</p>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-5">
@@ -297,115 +277,50 @@ export default function NewTransfer() {
           <Card className="shadow-card border-none lg:col-span-2">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Transfer Details</CardTitle>
-              <CardDescription className="text-sm">Enter the details for your money transfer</CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Amount Section */}
                 <div className="space-y-3">
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="amount">You Send</Label>
-                      <div className="relative">
-                        <Input
-                          id="amount"
-                          type="number"
-                          value={amount}
-                          onChange={(e) => setAmount(e.target.value)}
-                          className="pl-8"
-                        />
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          {exchangeRateService.getCurrencySymbol(fromCurrency)}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="currency">Currency</Label>
-                      <Select value={fromCurrency} onValueChange={setFromCurrency}>
-                        <SelectTrigger id="currency">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="USD">USD - US Dollar</SelectItem>
-                          <SelectItem value="EUR">EUR - Euro</SelectItem>
-                          <SelectItem value="GBP">GBP - British Pound</SelectItem>
-                          <SelectItem value="INR">INR - Indian Rupee</SelectItem>
-                          <SelectItem value="CAD">CAD - Canadian Dollar</SelectItem>
-                          <SelectItem value="AUD">AUD - Australian Dollar</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-center">
-                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                      <ArrowRight className="w-5 h-5" />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label>Recipient Gets</Label>
-                      <div className="relative">
-                        <Input
-                          type="text"
-                          value={(parseFloat(amount) * exchangeRate - (fees?.total_fee || 0)).toFixed(2)}
-                          readOnly
-                          className="pl-8 bg-muted"
-                        />
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          {exchangeRateService.getCurrencySymbol(toCurrency)}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="to-currency">To Currency</Label>
-                      <Select value={toCurrency} onValueChange={setToCurrency}>
-                        <SelectTrigger id="to-currency">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="EUR">EUR - Euro</SelectItem>
-                          <SelectItem value="GBP">GBP - British Pound</SelectItem>
-                          <SelectItem value="INR">INR - Indian Rupee</SelectItem>
-                          <SelectItem value="CAD">CAD - Canadian Dollar</SelectItem>
-                          <SelectItem value="AUD">AUD - Australian Dollar</SelectItem>
-                          <SelectItem value="USD">USD - US Dollar</SelectItem>
-                        </SelectContent>
-                      </Select>
+                  <div className="space-y-2">
+                    <Label htmlFor="amount">Transfer Amount (USD)</Label>
+                    <div className="relative">
+                      <Input
+                        id="amount"
+                        type="number"
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        className="pl-8 text-lg font-semibold"
+                        placeholder="0.00"
+                      />
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-semibold">
+                        $
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <Separator />
 
-                {/* Wallet Selection */}
+                {/* Wallet Display */}
                 <div className="space-y-4">
                   <h3 className="font-semibold">Payment Method</h3>
-                  <div className="flex items-center gap-4 p-4 border-2 border-primary rounded-lg bg-primary/5">
-                    <WalletIcon className="w-5 h-5 text-primary" />
-                    <div className="flex-1">
-                      <p className="font-medium">Pay from Wallet</p>
-                      <p className="text-sm text-muted-foreground">Use your wallet balance for instant transfers</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="wallet">Select Wallet</Label>
-                    {wallets.length > 0 ? (
-                      <WalletSelector
-                        wallets={wallets}
-                        selectedWallet={selectedWallet}
-                        onWalletChange={setSelectedWallet}
-                        placeholder="Choose wallet to pay from"
-                      />
-                    ) : (
-                      <div className="p-4 border-2 border-dashed border-muted-foreground/25 rounded-lg text-center">
-                        <p className="text-sm text-muted-foreground">No wallets available</p>
-                        <p className="text-xs text-muted-foreground mt-1">Please create a wallet first</p>
+                  {wallets.length > 0 ? (
+                    <div className="flex items-center justify-between p-4 border-2 border-primary rounded-lg bg-primary/5">
+                      <div className="flex items-center gap-4">
+                        <WalletIcon className="w-5 h-5 text-primary" />
+                        <div>
+                          <p className="font-medium">{wallets[0].currency} Wallet</p>
+                          <p className="text-sm text-muted-foreground">Balance: ${wallets[0].balance.toFixed(2)}</p>
+                        </div>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 border-2 border-dashed border-muted-foreground/25 rounded-lg text-center">
+                      <p className="text-sm text-muted-foreground">No wallet available</p>
+                      <p className="text-xs text-muted-foreground mt-1">Please create a wallet first</p>
+                    </div>
+                  )}
                 </div>
 
                 <Separator />
@@ -462,10 +377,6 @@ export default function NewTransfer() {
                         )}
                       </div>
                       
-                      <div className="text-xs text-muted-foreground bg-primary/5 p-2 rounded">
-                        <p className="font-medium">Direct wallet transfer</p>
-                        <p>Funds will be sent directly to the recipient's wallet</p>
-                      </div>
                     </div>
                   )}
 
@@ -552,7 +463,7 @@ export default function NewTransfer() {
                       <Zap className={`w-5 h-5 ${speedTier === 'express' ? 'text-primary' : 'text-muted-foreground'}`} />
                       <div className="flex-1">
                         <p className="font-medium">Express (Instantly)</p>
-                        <p className="text-sm text-muted-foreground">+ $9.99 fee</p>
+                        
                       </div>
                     </label>
                     <label className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-smooth ${
@@ -582,9 +493,7 @@ export default function NewTransfer() {
                   <Button type="submit" className="flex-1" size="lg" disabled={loading}>
                     {loading ? "Processing..." : "Send Now"}
                   </Button>
-                  <Button type="button" variant="outline" size="lg">
-                    Save as Draft
-                  </Button>
+                 
                 </div>
               </form>
             </CardContent>
@@ -601,18 +510,25 @@ export default function NewTransfer() {
                 <CardContent className="pt-0 space-y-3">
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Amount</span>
+                      <span className="text-muted-foreground">Transfer Amount</span>
                       <span className="font-medium">${amount}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Exchange rate</span>
-                      <span className="font-medium">1 {fromCurrency} = {exchangeRate.toFixed(4)} {toCurrency}</span>
+                      <span className="text-muted-foreground">Transfer Fee</span>
+                      <span className="font-medium">${fees?.total_fee.toFixed(2) || '0.00'}</span>
+                    </div>
+                    <Separator />
+                    <div className="flex justify-between">
+                      <span className="text-sm font-semibold">Total Cost</span>
+                      <span className="font-bold text-lg">
+                        ${(parseFloat(amount) + (fees?.total_fee || 0)).toFixed(2)}
+                      </span>
                     </div>
                     <Separator />
                     <div className="flex justify-between text-success">
                       <span className="text-sm">Recipient receives</span>
                       <span className="font-semibold">
-                        {exchangeRateService.getCurrencySymbol(toCurrency)}{(parseFloat(amount) * exchangeRate).toFixed(2)}
+                        ${parseFloat(amount).toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -620,8 +536,8 @@ export default function NewTransfer() {
                   <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 flex gap-2">
                     <Info className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                     <div className="text-xs text-muted-foreground">
-                      <p className="font-medium text-foreground mb-1">Rate guaranteed for 24 hours</p>
-                      <p>Lock in this exchange rate by completing your transfer within 24 hours.</p>
+                      <p className="font-medium text-foreground mb-1">Fast & Secure Transfer</p>
+                      <p>Your transfer will be processed securely and delivered based on the speed tier you select.</p>
                     </div>
                   </div>
                 </CardContent>
@@ -634,7 +550,7 @@ export default function NewTransfer() {
                   wallets={wallets}
                   transferAmount={parseFloat(amount) || 0}
                   fees={fees?.total_fee || 0}
-                  currency={fromCurrency}
+                  currency={currency}
                 />
               ) : (
                 <Card className="shadow-card border-none">

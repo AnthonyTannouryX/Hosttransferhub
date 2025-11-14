@@ -138,34 +138,15 @@ export function PlanInfoCard({
         </div>
 
 
-        {/* Plan Benefits */}
-        <div className="space-y-2">
-          <div className="text-sm font-medium">Plan Benefits:</div>
-          <div className="text-xs text-muted-foreground space-y-1">
-            {planName === 'enterprise' && (
-              <>
-                <div>• Unlimited transfers</div>
-                <div>• Free express transfers</div>
-                <div>• Best exchange rates</div>
-                <div>• Dedicated support</div>
-              </>
-            )}
-            {planName === 'business' && (
-              <>
-                <div>• Up to $50,000/month</div>
-                <div>• Reduced transfer fees ($2.99)</div>
-                <div>• Express transfers ($4.99)</div>
-                <div>• Priority support</div>
-              </>
-            )}
-            {planName === 'personal' && (
-              <>
-                <div>• Up to $5,000/month</div>
-                <div>• Standard transfer fees ($4.99)</div>
-                <div>• Express transfers ($9.99)</div>
-                <div>• Email support</div>
-              </>
-            )}
+        {/* Plan Info Summary */}
+        <div className="space-y-2 text-xs text-muted-foreground border-t pt-2">
+          <div className="flex justify-between">
+            <span>Limit:</span>
+            <span className="font-medium">{monthlyLimit ? formatCurrency(monthlyLimit) : 'Unlimited'}/month</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Transfer Fee:</span>
+            <span className="font-medium">{formatCurrency(transferFee)}</span>
           </div>
         </div>
       </CardContent>

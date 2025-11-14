@@ -32,10 +32,11 @@ class ProcessTransfers extends Command
         // Display automated processing results
         if (!empty($results['automated'])) {
             $this->info("Automated Processing Results:");
-            $this->info("- Pending → Processing: {$results['automated']['pending_to_processing']}");
-            $this->info("- Processing → Completed: {$results['automated']['processing_to_completed']}");
+            $this->info("- Pending → Completed (Express): {$results['automated']['pending_to_completed']}");
+            $this->info("- Pending → Processing (Standard): {$results['automated']['pending_to_processing']}");
+            $this->info("- Processing → Completed (Standard): {$results['automated']['processing_to_completed']}");
             $this->info("- Pending → Failed: {$results['automated']['pending_to_failed']}");
-            
+
             // Show speed tier breakdown if available
             if (isset($results['automated']['speed_tier_breakdown'])) {
                 $this->info("Speed Tier Breakdown:");
