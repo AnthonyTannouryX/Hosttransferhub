@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Minus, ArrowUpRight, Wallet as WalletIcon, TrendingUp, History } from "lucide-react";
-import { Link } from "react-router-dom";
-import { walletService, Wallet, WalletTransaction } from "@/services/walletService";
+import { Link, useNavigate } from "react-router-dom";
+import { walletService, Wallet as WalletType, WalletTransaction } from "@/services/walletService";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Wallet() {
   const { user, isAuthenticated } = useAuth();
-  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const navigate = useNavigate();
+  const [wallets, setWallets] = useState<WalletType[]>([]);
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
@@ -62,14 +63,14 @@ export default function Wallet() {
     }
   };
 
-  const handleWalletDeposit = (wallet: Wallet) => {
-    // TODO: Implement wallet deposit modal/page
-    console.log('Deposit to wallet:', wallet);
+  const handleWalletDeposit = (wallet: WalletType) => {
+    // Navigate to settings page for deposits
+    navigate('/settings');
   };
 
-  const handleWalletWithdraw = (wallet: Wallet) => {
-    // TODO: Implement wallet withdraw modal/page
-    console.log('Withdraw from wallet:', wallet);
+  const handleWalletWithdraw = (wallet: WalletType) => {
+    // Navigate to new transfer page for withdrawals
+    navigate('/user/new-transfer');
   };
 
   const totalBalance = wallets ? wallets.reduce((sum, wallet) => {
@@ -89,8 +90,8 @@ export default function Wallet() {
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-2xl font-bold">My Wallets</h1>
-              <p className="text-muted-foreground text-sm">Manage your multi-currency balances</p>
+              <h1 className="text-2xl font-bold">My Wallet</h1>
+              <p className="text-muted-foreground text-sm">Manage your wallet balance</p>
             </div>
             <div className="text-right">
               <div className="text-3xl font-bold text-primary">${totalBalance.toFixed(2)}</div>
@@ -100,15 +101,15 @@ export default function Wallet() {
           
           {/* Quick Actions */}
           <div className="flex gap-2 mb-4">
-            <Button variant="outline" size="sm" className="h-8">
+            <Button variant="outline" size="sm" className="h-8" onClick={() => navigate('/settings')}>
               <Plus className="w-4 h-4 mr-1" />
               Add Funds
             </Button>
-            <Button variant="outline" size="sm" className="h-8">
+            <Button variant="outline" size="sm" className="h-8" onClick={() => setActiveTab('overview')}>
               <WalletIcon className="w-4 h-4 mr-1" />
               Manage
             </Button>
-            <Button variant="outline" size="sm" className="h-8">
+            <Button variant="outline" size="sm" className="h-8" onClick={() => navigate('/user/history')}>
               <History className="w-4 h-4 mr-1" />
               History
             </Button>
@@ -116,10 +117,9 @@ export default function Wallet() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 h-9">
+          <TabsList className="grid w-full grid-cols-2 h-9">
             <TabsTrigger value="overview" className="text-sm">Overview</TabsTrigger>
             <TabsTrigger value="transactions" className="text-sm">Transactions</TabsTrigger>
-            <TabsTrigger value="actions" className="text-sm">Actions</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-4">
@@ -144,8 +144,8 @@ export default function Wallet() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <p className="text-sm text-muted-foreground">Active Wallets</p>
-                      <p className="text-3xl font-bold">{wallets.filter(w => w.is_active).length}</p>
+                      <p className="text-sm text-muted-foreground">Wallet Status</p>
+                      <p className="text-3xl font-bold">{wallets.filter(w => w.is_active).length > 0 ? 'Active' : 'Inactive'}</p>
                     </div>
                     <div className="w-12 h-12 rounded-lg bg-success/10 text-success flex items-center justify-center">
                       <TrendingUp className="w-6 h-6" />
@@ -171,10 +171,10 @@ export default function Wallet() {
               </Card>
             </div>
 
-            {/* Individual Wallets */}
+            {/* Individual Wallet */}
             {wallets && wallets.length > 0 ? (
               <div>
-                <h3 className="text-lg font-semibold mb-4">Your Wallets</h3>
+                <h3 className="text-lg font-semibold mb-4">Your Wallet</h3>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {wallets.map((wallet) => (
                     <WalletBalanceCard
@@ -193,12 +193,8 @@ export default function Wallet() {
                   <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-4">
                     <WalletIcon className="w-8 h-8 text-muted-foreground" />
                   </div>
-                  <h3 className="text-lg font-semibold mb-2">No Wallets Found</h3>
-                  <p className="text-muted-foreground mb-4">You don't have any wallets yet. Create your first wallet to start managing your funds.</p>
-                  <Button variant="outline" onClick={() => setActiveTab('actions')}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Wallet
-                  </Button>
+                  <h3 className="text-lg font-semibold mb-2">No Wallet Found</h3>
+                  <p className="text-muted-foreground mb-4">You don't have a wallet yet. Your wallet will appear here once created.</p>
                 </CardContent>
               </Card>
             )}
@@ -420,163 +416,6 @@ export default function Wallet() {
                     </Button>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="actions" className="space-y-4">
-            {/* Quick Actions Header */}
-            <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold mb-2">Wallet Actions</h2>
-              <p className="text-muted-foreground">Manage your funds and transactions</p>
-            </div>
-
-            {/* Primary Actions */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <Card className="shadow-card hover:shadow-elegant transition-smooth cursor-pointer group border-none">
-                <CardContent className="p-6">
-                  <div className="w-12 h-12 rounded-lg bg-success/10 group-hover:bg-success text-success group-hover:text-white flex items-center justify-center mb-4 transition-smooth">
-                    <Plus className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2 transition-smooth">Deposit Funds</h3>
-                  <p className="text-muted-foreground text-sm mb-4 transition-smooth">
-                    Add money to your wallet from your bank account or card
-                  </p>
-                  <Button className="w-full" onClick={() => console.log('Deposit clicked')}>
-                    Add Funds
-                  </Button>
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-card hover:shadow-elegant transition-smooth cursor-pointer group border-none">
-                <CardContent className="p-6">
-                  <div className="w-12 h-12 rounded-lg bg-warning/10 group-hover:bg-warning text-warning group-hover:text-white flex items-center justify-center mb-4 transition-smooth">
-                    <Minus className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2 transition-smooth">Withdraw Funds</h3>
-                  <p className="text-muted-foreground text-sm mb-4 transition-smooth">
-                    Transfer money from your wallet to your bank account
-                  </p>
-                  <Button variant="outline" className="w-full" onClick={() => console.log('Withdraw clicked')}>
-                    Cash Out
-                  </Button>
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-card hover:shadow-elegant transition-smooth cursor-pointer group border-none">
-                <CardContent className="p-6">
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 group-hover:bg-primary text-primary group-hover:text-white flex items-center justify-center mb-4 transition-smooth">
-                    <ArrowUpRight className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2 transition-smooth">Send Money</h3>
-                  <p className="text-muted-foreground text-sm mb-4 transition-smooth">
-                    Transfer money to friends, family, or businesses
-                  </p>
-                  <Link to="/user/new-transfer">
-                    <Button variant="outline" className="w-full">
-                      Send Money
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Secondary Actions */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Card className="shadow-card hover:shadow-elegant transition-smooth cursor-pointer group border-none">
-                <CardContent className="p-4 text-center">
-                  <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3 group-hover:bg-blue-600 group-hover:text-white transition-smooth">
-                    <History className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-semibold mb-1">Transaction History</h3>
-                  <p className="text-xs text-muted-foreground mb-3">View all transactions</p>
-                  <Link to="/user/history">
-                    <Button variant="ghost" size="sm" className="w-full">
-                      View History
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-card hover:shadow-elegant transition-smooth cursor-pointer group border-none">
-                <CardContent className="p-4 text-center">
-                  <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center mx-auto mb-3 group-hover:bg-purple-600 group-hover:text-white transition-smooth">
-                    <WalletIcon className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-semibold mb-1">Manage Wallets</h3>
-                  <p className="text-xs text-muted-foreground mb-3">Add or remove wallets</p>
-                  <Button variant="ghost" size="sm" className="w-full" onClick={() => console.log('Manage wallets')}>
-                    Manage
-                  </Button>
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-card hover:shadow-elegant transition-smooth cursor-pointer group border-none">
-                <CardContent className="p-4 text-center">
-                  <div className="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-3 group-hover:bg-green-600 group-hover:text-white transition-smooth">
-                    <TrendingUp className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-semibold mb-1">Analytics</h3>
-                  <p className="text-xs text-muted-foreground mb-3">Spending insights</p>
-                  <Button variant="ghost" size="sm" className="w-full" onClick={() => console.log('Analytics')}>
-                    View Analytics
-                  </Button>
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-card hover:shadow-elegant transition-smooth cursor-pointer group border-none">
-                <CardContent className="p-4 text-center">
-                  <div className="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center mx-auto mb-3 group-hover:bg-orange-600 group-hover:text-white transition-smooth">
-                    <WalletIcon className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-semibold mb-1">Settings</h3>
-                  <p className="text-xs text-muted-foreground mb-3">Wallet preferences</p>
-                  <Link to="/settings">
-                    <Button variant="ghost" size="sm" className="w-full">
-                      Settings
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Help Section */}
-            <Card className="shadow-card border-none">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <WalletIcon className="w-5 h-5 text-primary" />
-                  Need Help?
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <h4 className="font-semibold mb-2">Getting Started</h4>
-                    <ul className="text-sm text-muted-foreground space-y-1">
-                      <li>• How to add funds to your wallet</li>
-                      <li>• Understanding transaction fees</li>
-                      <li>• Setting up multiple currencies</li>
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold mb-2">Support</h4>
-                    <ul className="text-sm text-muted-foreground space-y-1">
-                      <li>• Contact customer support</li>
-                      <li>• View FAQ and help articles</li>
-                      <li>• Report a problem</li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="mt-4 pt-4 border-t">
-                  <Button variant="outline" className="mr-2">
-                    <History className="w-4 h-4 mr-2" />
-                    Help Center
-                  </Button>
-                  <Button variant="outline">
-                    <WalletIcon className="w-4 h-4 mr-2" />
-                    Contact Support
-                  </Button>
-                </div>
               </CardContent>
             </Card>
           </TabsContent>
