@@ -415,14 +415,6 @@ export default function Tracking() {
                       Your latest transfer history
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={loadRecentTransfers}
-                    disabled={loadingRecent}
-                  >
-                    <RefreshCw className={`w-4 h-4 ${loadingRecent ? 'animate-spin' : ''}`} />
-                  </Button>
                 </div>
               </CardHeader>
               <CardContent>

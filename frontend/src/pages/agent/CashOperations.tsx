@@ -303,22 +303,12 @@ export default function CashOperations() {
               <h1 className="text-3xl font-bold mb-2">Agent Cash Operations</h1>
               <p className="text-muted-foreground">Automated cash-in and cash-out processing</p>
             </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={loadCashStatus}>
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Refresh
-              </Button>
-              <Button variant="outline" size="sm">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
-            </div>
           </div>
         </div>
 
         {/* Cash Status Overview */}
         {cashStatus ? (
-          <div className="grid gap-6 md:grid-cols-4 mb-8">
+          <div className="grid gap-6 md:grid-cols-3 mb-8">
             <Card className="shadow-card border-none">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -375,26 +365,9 @@ export default function CashOperations() {
                 </div>
               </CardContent>
             </Card>
-            
-            <Card className="shadow-card border-none">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-1">Recommended</p>
-                    <p className="text-2xl font-bold">
-                      ${(Number(cashStatus?.recommended_balance) || 1000).toFixed(0)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Target balance</p>
-                  </div>
-                  <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-secondary" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-4 mb-8">
+          <div className="grid gap-6 md:grid-cols-3 mb-8">
             <Card className="shadow-card border-none">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -435,21 +408,6 @@ export default function CashOperations() {
                   </div>
                   <div className="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center">
                     <RefreshCw className="w-6 h-6 text-warning animate-spin" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="shadow-card border-none">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-1">Recommended</p>
-                    <p className="text-2xl font-bold">$1000</p>
-                    <p className="text-xs text-muted-foreground">Target balance</p>
-                  </div>
-                  <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-secondary" />
                   </div>
                 </div>
               </CardContent>

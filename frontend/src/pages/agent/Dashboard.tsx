@@ -197,12 +197,6 @@ export default function AgentDashboard() {
                 <span>Today's Overview</span>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} className="h-9">
-                <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-                Refresh
-              </Button>
-            </div>
           </div>
         </div>
 

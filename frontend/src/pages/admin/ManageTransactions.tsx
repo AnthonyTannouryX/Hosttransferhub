@@ -263,14 +263,6 @@ export default function ManageTransactions() {
                   <SelectItem value="GBP">GBP</SelectItem>
                 </SelectContent>
               </Select>
-              <Button 
-                variant="outline" 
-                onClick={loadData}
-                disabled={loading}
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                Refresh
-              </Button>
             </div>
           </CardContent>
         </Card>
@@ -280,7 +272,6 @@ export default function ManageTransactions() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>All Transactions ({filteredTransfers.length})</CardTitle>
-              <Button variant="outline">Export Report</Button>
             </div>
           </CardHeader>
           <CardContent>

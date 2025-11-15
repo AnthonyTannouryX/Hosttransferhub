@@ -151,10 +151,6 @@ export default function ManageUsers() {
               <h1 className="text-3xl font-bold mb-2">Manage Users</h1>
               <p className="text-muted-foreground">View and manage all registered users</p>
             </div>
-            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading}>
-              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
           </div>
         </div>
 

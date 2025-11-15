@@ -86,10 +86,6 @@ export default function AdminDashboard() {
               </h1>
               <p className="text-muted-foreground">Admin Dashboard Overview</p>
             </div>
-            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing}>
-              <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
           </div>
         </div>
 
