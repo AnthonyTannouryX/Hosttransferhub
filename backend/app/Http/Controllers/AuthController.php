@@ -8,8 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\Auth;               // 👈 REQUIRED
-
 
 class AuthController extends Controller
 {
@@ -38,6 +36,11 @@ class AuthController extends Controller
                 'store_phone' => 'nullable|string|max:20',
                 'latitude' => 'nullable|numeric',
                 'longitude' => 'nullable|numeric',
+                'opening_hours' => 'nullable|array',
+            'opening_hours.*.isOpen' => 'required|boolean',
+            'opening_hours.*.hours' => 'required|array',
+            'opening_hours.*.hours.*.open' => 'required|string|regex:/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/',
+            'opening_hours.*.hours.*.close' => 'required|string|regex:/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/',
             ]);
 
             if ($validator->fails()) {
@@ -69,20 +72,39 @@ class AuthController extends Controller
 
     public function login(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        if (!Auth::guard('web')->attempt($data)) {
-            throw ValidationException::withMessages([
-                'email' => ['Invalid credentials.'],
+        try {
+            $validator = Validator::make($request->all(), [
+                'email' => 'required|email',
+                'password' => 'required|string',
             ]);
-        }
 
-        $request->session()->regenerate();
-        return response()->json(['success' => true, 'message' => 'Logged in'], 200);
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            $result = $this->authService->login($validator->validated());
+
+            return response()->json($result);
+
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Login failed',
+                'errors' => $e->errors()
+            ], 401);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Login failed',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
+
     public function logout(Request $request): JsonResponse
     {
         try {
@@ -232,7 +254,7 @@ class AuthController extends Controller
     {
         try {
             $user = $request->user();
-
+            
             return response()->json([
                 'success' => true,
                 'user' => [
@@ -243,8 +265,11 @@ class AuthController extends Controller
                     'phone' => $user->phone,
                     'user_type' => $user->user_type,
                     'status' => $user->status,
-                    'email_verified' => (bool) $user->email_verified_at, // <- fixed
-                    'admin_approved' => (bool) $user->admin_approved,
+                    'email_verified' => $user->email_verified,
+                    'admin_approved' => $user->admin_approved,
+                    'subscription_status' => $user->subscription_status,
+                    'subscription_expires_at' => $user->subscription_expires_at,
+                    'created_at' => $user->created_at,
                     'agent_store' => $user->user_type === 'agent' ? $user->agentStores()->first() : null,
                 ]
             ]);
@@ -257,4 +282,51 @@ class AuthController extends Controller
         }
     }
 
+    public function updateProfile(Request $request): JsonResponse
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'first_name' => 'nullable|string|max:255',
+                'last_name' => 'nullable|string|max:255',
+                'phone' => 'nullable|string|max:20',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            $user = $request->user();
+            $user->fill($validator->validated());
+            $user->save();
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Profile updated successfully',
+                'user' => [
+                    'id' => $user->id,
+                    'email' => $user->email,
+                    'first_name' => $user->first_name,
+                    'last_name' => $user->last_name,
+                    'phone' => $user->phone,
+                    'user_type' => $user->user_type,
+                    'status' => $user->status,
+                    'email_verified' => $user->email_verified,
+                    'admin_approved' => $user->admin_approved,
+                    'subscription_status' => $user->subscription_status,
+                    'subscription_expires_at' => $user->subscription_expires_at,
+                    'created_at' => $user->created_at,
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update profile',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }

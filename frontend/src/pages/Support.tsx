@@ -24,8 +24,19 @@ import {
   Zap
 } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Support() {
+  const { user } = useAuth();
+  
+  // Determine navigation role based on user type
+  const getNavigationRole = (): "user" | "agent" | "admin" => {
+    if (!user) return "user";
+    if (user.user_type === "admin") return "admin";
+    if (user.user_type === "agent") return "agent";
+    return "user";
+  };
+  
   const [chatMessage, setChatMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
@@ -123,7 +134,7 @@ export default function Support() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation role="user" />
+      <Navigation role={getNavigationRole()} />
       
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="mb-8">

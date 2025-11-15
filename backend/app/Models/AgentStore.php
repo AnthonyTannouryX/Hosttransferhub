@@ -25,18 +25,22 @@ class AgentStore extends Model
         'longitude',
         'phone',
         'status',
+        'opening_hours',
+        'cash_balance',
+        'cash_currency',
     ];
 
     protected $casts = [
-        'latitude' => 'float',
-        'longitude' => 'float',
+        'latitude' => 'decimal:8',
+        'longitude' => 'decimal:8',
+        'opening_hours' => 'array',
+        'cash_balance' => 'decimal:2',
     ];
-
 
     protected static function boot()
     {
         parent::boot();
-
+        
         static::creating(function ($model) {
             if (empty($model->id)) {
                 $model->id = Str::uuid()->toString();

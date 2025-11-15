@@ -56,6 +56,7 @@ class TransferProcessingService
     {
         $results = [
             'pending_to_processing' => 0,
+            'pending_to_completed' => 0,
             'processing_to_completed' => 0,
             'pending_to_failed' => 0,
             'speed_tier_breakdown' => [
@@ -66,33 +67,39 @@ class TransferProcessingService
 
         $timeouts = $this->config['automated_processing']['timeouts'];
 
-        // Move pending to processing
+        // Handle express transfers - complete them directly (skip processing)
+        $expressTransfers = Transfer::where('status', 'pending')
+            ->where('speed_tier', 'express')
+            ->where('created_at', '<', Carbon::now()->subMinutes($timeouts['pending_to_processing']))
+            ->get();
+
+        foreach ($expressTransfers as $transfer) {
+            $this->completeTransfer($transfer);
+            $results['pending_to_completed']++;
+            $results['speed_tier_breakdown']['express']++;
+        }
+
+        // Move standard pending transfers to processing
         $pendingToProcessing = Transfer::where('status', 'pending')
+            ->where('speed_tier', 'standard')
             ->where('created_at', '<', Carbon::now()->subMinutes($timeouts['pending_to_processing']))
             ->update(['status' => 'processing']);
 
         $results['pending_to_processing'] = $pendingToProcessing;
 
-        // Move processing to completed based on speed tier
+        // Move standard processing transfers to completed based on speed tier
         $processingToCompleted = Transfer::where('status', 'processing')
+            ->where('speed_tier', 'standard')
             ->get();
 
         foreach ($processingToCompleted as $transfer) {
-            $shouldComplete = false;
-            
-            // Check completion time based on speed tier
-            if ($transfer->speed_tier === 'express') {
-                // Express transfers complete instantly (after 1 minute for processing)
-                $shouldComplete = $transfer->created_at->lt(Carbon::now()->subMinute());
-            } else {
-                // Standard transfers take 1 hour
-                $shouldComplete = $transfer->created_at->lt(Carbon::now()->subHours($timeouts['processing_to_completed']));
-            }
-            
+            // Standard transfers take 1 hour
+            $shouldComplete = $transfer->created_at->lt(Carbon::now()->subHours($timeouts['processing_to_completed']));
+
             if ($shouldComplete) {
                 $this->completeTransfer($transfer);
                 $results['processing_to_completed']++;
-                $results['speed_tier_breakdown'][$transfer->speed_tier]++;
+                $results['speed_tier_breakdown']['standard']++;
             }
         }
 

@@ -4,101 +4,140 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Search, MoreVertical, Shield, Ban, Key, Users, TrendingUp, DollarSign, Clock, Filter, RefreshCw, Download, Eye, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
+import { Search, MoreVertical, Shield, Ban, Users, TrendingUp, Clock, Filter, RefreshCw } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { AdminService, AdminUser, AdminUsersResponse } from "@/services/adminService";
 
 export default function ManageUsers() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [verificationFilter, setVerificationFilter] = useState("all");
-
-  const users = [
-    {
-      id: "1",
-      name: "Sarah Johnson",
-      email: "sarah.j@email.com",
-      phone: "+1 555 123 4567",
-      status: "active",
-      verified: true,
-      joined: "2024-01-15",
-      transactions: 47,
-      totalSent: "$12,450",
-      lastActive: "2 hours ago",
-      country: "🇺🇸 USA",
-      riskLevel: "low"
-    },
-    {
-      id: "2",
-      name: "Michael Chen",
-      email: "m.chen@email.com",
-      phone: "+1 555 987 6543",
-      status: "active",
-      verified: true,
-      joined: "2024-02-20",
-      transactions: 32,
-      totalSent: "$8,920",
-      lastActive: "1 hour ago",
-      country: "🇨🇦 Canada",
-      riskLevel: "low"
-    },
-    {
-      id: "3",
-      name: "Emma Davis",
-      email: "emma.d@email.com",
-      phone: "+1 555 456 7890",
-      status: "suspended",
-      verified: false,
-      joined: "2024-03-10",
-      transactions: 5,
-      totalSent: "$1,200",
-      lastActive: "1 week ago",
-      country: "🇬🇧 UK",
-      riskLevel: "high"
-    },
-    {
-      id: "4",
-      name: "David Wilson",
-      email: "d.wilson@email.com",
-      phone: "+1 555 321 9876",
-      status: "pending",
-      verified: false,
-      joined: "2024-12-15",
-      transactions: 0,
-      totalSent: "$0",
-      lastActive: "Just now",
-      country: "🇦🇺 Australia",
-      riskLevel: "medium"
-    }
-  ];
-
-  const userStats = {
-    total: 12458,
-    active: 11890,
-    suspended: 456,
-    pending: 112,
-    verified: 9876,
-    unverified: 2582
-  };
-
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         user.phone.includes(searchTerm);
-    const matchesStatus = statusFilter === "all" || user.status === statusFilter;
-    const matchesVerification = verificationFilter === "all" || 
-                               (verificationFilter === "verified" && user.verified) ||
-                               (verificationFilter === "unverified" && !user.verified);
-    return matchesSearch && matchesStatus && matchesVerification;
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [userStats, setUserStats] = useState({
+    total: 0,
+    active: 0,
+    suspended: 0,
+    pending: 0,
+    verified: 0,
+    unverified: 0
+  });
+  const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState({
+    current_page: 1,
+    last_page: 1,
+    per_page: 20,
+    total: 0
   });
 
-  const handleAction = (action: string, userName: string) => {
-    toast({
-      title: `${action} User`,
-      description: `${userName} has been ${action.toLowerCase()}.`,
-    });
+  // Fetch users from backend
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      const params: any = {};
+      
+      if (searchTerm) params.search = searchTerm;
+      if (statusFilter !== "all") params.status = statusFilter;
+      if (verificationFilter !== "all") params.verification = verificationFilter;
+      
+      const response = await AdminService.getUsers(params);
+      
+      if (response.success) {
+        setUsers(response.users);
+        setUserStats(response.statistics);
+        setPagination(response.pagination);
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to fetch users",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Failed to fetch users:", error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch users",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load users on component mount and when filters change
+  useEffect(() => {
+    fetchUsers();
+  }, [searchTerm, statusFilter, verificationFilter]);
+
+  const handleAction = async (action: string, user: AdminUser) => {
+    try {
+      if (action === "Suspend") {
+        const response = await AdminService.suspendUser(user.id);
+        if (response.success) {
+          toast({
+            title: "User Suspended",
+            description: `${getUserName(user)} has been suspended successfully.`,
+          });
+          fetchUsers();
+        } else {
+          toast({
+            title: "Error",
+            description: response.message || "Failed to suspend user",
+            variant: "destructive",
+          });
+        }
+      } else if (action === "Unsuspend") {
+        const response = await AdminService.unsuspendUser(user.id);
+        if (response.success) {
+          toast({
+            title: "User Unsuspended",
+            description: `${getUserName(user)} has been unsuspended successfully.`,
+          });
+          fetchUsers();
+        } else {
+          toast({
+            title: "Error",
+            description: response.message || "Failed to unsuspend user",
+            variant: "destructive",
+          });
+        }
+      }
+    } catch (error) {
+      console.error(`Failed to ${action.toLowerCase()} user:`, error);
+      toast({
+        title: "Error",
+        description: `Failed to ${action.toLowerCase()} user. Please try again.`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRefresh = () => {
+    fetchUsers();
+  };
+
+  const handleClearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("all");
+    setVerificationFilter("all");
+  };
+
+  // Helper function to get user display name
+  const getUserName = (user: AdminUser) => {
+    return `${user.first_name} ${user.last_name}`;
+  };
+
+  // Helper function to get user initials
+  const getUserInitials = (user: AdminUser) => {
+    return `${user.first_name[0]}${user.last_name[0]}`.toUpperCase();
+  };
+
+  // Helper function to format date
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString();
   };
 
   return (
@@ -112,16 +151,10 @@ export default function ManageUsers() {
               <h1 className="text-3xl font-bold mb-2">Manage Users</h1>
               <p className="text-muted-foreground">View and manage all registered users</p>
             </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Refresh
-              </Button>
-              <Button variant="outline" size="sm">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
-            </div>
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading}>
+              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
           </div>
         </div>
 
@@ -132,7 +165,7 @@ export default function ManageUsers() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">Total Users</p>
-                  <p className="text-2xl font-bold">{userStats.total.toLocaleString()}</p>
+                  <p className="text-2xl font-bold">{loading ? "..." : userStats.total.toLocaleString()}</p>
                 </div>
                 <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
                   <Users className="w-6 h-6 text-primary" />
@@ -146,7 +179,7 @@ export default function ManageUsers() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">Active Users</p>
-                  <p className="text-2xl font-bold text-success">{userStats.active.toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-success">{loading ? "..." : userStats.active.toLocaleString()}</p>
                 </div>
                 <div className="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center">
                   <TrendingUp className="w-6 h-6 text-success" />
@@ -160,7 +193,7 @@ export default function ManageUsers() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">Verified Users</p>
-                  <p className="text-2xl font-bold text-primary">{userStats.verified.toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-primary">{loading ? "..." : userStats.verified.toLocaleString()}</p>
                 </div>
                 <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
                   <Shield className="w-6 h-6 text-primary" />
@@ -173,11 +206,11 @@ export default function ManageUsers() {
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Pending Verification</p>
-                  <p className="text-2xl font-bold text-warning">{userStats.pending}</p>
+                  <p className="text-sm text-muted-foreground mb-1">Suspended Users</p>
+                  <p className="text-2xl font-bold text-destructive">{loading ? "..." : userStats.suspended}</p>
                 </div>
-                <div className="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center">
-                  <Clock className="w-6 h-6 text-warning" />
+                <div className="w-12 h-12 rounded-xl bg-destructive/10 flex items-center justify-center">
+                  <Ban className="w-6 h-6 text-destructive" />
                 </div>
               </div>
             </CardContent>
@@ -231,20 +264,21 @@ export default function ManageUsers() {
         {/* Users Table */}
         <Card className="shadow-card border-none">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-primary" />
-                All Users ({filteredUsers.length})
-              </CardTitle>
-              <Button>
-                <Download className="w-4 h-4 mr-2" />
-                Export Data
-              </Button>
-            </div>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
+              Personal Users ({loading ? "..." : users.length})
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {filteredUsers.map((user) => (
+            {loading ? (
+              <div className="text-center py-12">
+                <RefreshCw className="w-8 h-8 text-muted-foreground mx-auto mb-4 animate-spin" />
+                <h3 className="text-lg font-semibold mb-2">Loading users...</h3>
+                <p className="text-muted-foreground">Please wait while we fetch the user data</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {users.map((user) => (
                 <div
                   key={user.id}
                   className="p-6 rounded-lg border border-border hover:bg-muted/50 transition-smooth"
@@ -252,22 +286,22 @@ export default function ManageUsers() {
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 rounded-full gradient-primary flex items-center justify-center text-white font-semibold">
-                        {user.name.split(' ').map(n => n[0]).join('')}
+                        {getUserInitials(user)}
                       </div>
                       <div>
                         <div className="flex items-center gap-2 mb-2">
-                          <h3 className="font-semibold text-lg">{user.name}</h3>
-                          {user.verified && (
+                          <h3 className="font-semibold text-lg">{getUserName(user)}</h3>
+                          {user.email_verified && (
                             <Badge variant="outline" className="bg-success/10 text-success border-success">
                               <Shield className="w-3 h-3 mr-1" />
                               Verified
                             </Badge>
                           )}
                           <Badge 
-                            variant={user.riskLevel === "low" ? "default" : user.riskLevel === "medium" ? "secondary" : "destructive"}
+                            variant={user.status === "active" ? "default" : user.status === "suspended" ? "destructive" : "secondary"}
                             className="text-xs"
                           >
-                            {user.riskLevel} risk
+                            {user.status}
                           </Badge>
                         </div>
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
@@ -275,92 +309,46 @@ export default function ManageUsers() {
                           <span>•</span>
                           <span>{user.phone}</span>
                           <span>•</span>
-                          <span>{user.country}</span>
+                          <span>Personal User</span>
                         </div>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs text-muted-foreground">Last active: {user.lastActive}</span>
+                          <span className="text-xs text-muted-foreground">Joined: {formatDate(user.created_at)}</span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge 
-                        variant={user.status === "active" ? "default" : user.status === "suspended" ? "destructive" : "secondary"}
-                        className={user.status === "active" ? "bg-success/10 text-success" : user.status === "suspended" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"}
-                      >
-                        {user.status}
-                      </Badge>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleAction("View", user.name)}>
-                            <Eye className="w-4 h-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleAction("Verify", user.name)}>
-                            <Shield className="w-4 h-4 mr-2" />
-                            Verify User
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleAction("Reset Password", user.name)}>
-                            <Key className="w-4 h-4 mr-2" />
-                            Reset Password
-                          </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            onClick={() => handleAction("Suspend", user.name)}
-                            className="text-destructive"
-                          >
-                            <Ban className="w-4 h-4 mr-2" />
-                            Suspend User
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => handleAction(user.status === "suspended" ? "Unsuspend" : "Suspend", user)}
+                          className="text-destructive"
+                        >
+                          <Ban className="w-4 h-4 mr-2" />
+                          {user.status === "suspended" ? "Unsuspend User" : "Suspend User"}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                    <div>
-                      <p className="text-muted-foreground mb-1">Joined</p>
-                      <p className="font-medium">{user.joined}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground mb-1">Transactions</p>
-                      <p className="font-medium">{user.transactions}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground mb-1">Total Sent</p>
-                      <p className="font-medium">{user.totalSent}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground mb-1">Status</p>
-                      <div className="flex items-center gap-2">
-                        {user.status === "active" && <CheckCircle className="w-4 h-4 text-success" />}
-                        {user.status === "suspended" && <XCircle className="w-4 h-4 text-destructive" />}
-                        {user.status === "pending" && <Clock className="w-4 h-4 text-warning" />}
-                        <span className="capitalize">{user.status}</span>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               ))}
-            </div>
-
-            {filteredUsers.length === 0 && (
-              <div className="text-center py-12">
-                <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No users found</h3>
-                <p className="text-muted-foreground mb-4">
-                  {searchTerm ? "Try adjusting your search terms" : "No users match your current filters"}
-                </p>
-                <Button variant="outline" onClick={() => {
-                  setSearchTerm("");
-                  setStatusFilter("all");
-                  setVerificationFilter("all");
-                }}>
-                  Clear Filters
-                </Button>
+                
+                {users.length === 0 && (
+                  <div className="text-center py-12">
+                    <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">No users found</h3>
+                    <p className="text-muted-foreground mb-4">
+                      {searchTerm ? "Try adjusting your search terms" : "No personal users found"}
+                    </p>
+                    <Button variant="outline" onClick={handleClearFilters}>
+                      Clear Filters
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </CardContent>

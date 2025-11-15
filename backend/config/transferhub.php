@@ -124,4 +124,32 @@ return [
         'allow_bulk_status_updates' => env('ADMIN_BULK_STATUS_UPDATES', true),
         'require_status_change_reason' => env('ADMIN_REQUIRE_STATUS_REASON', false),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Agent Revenue-Sharing Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Configuration for agent commission and customer fees
+    |
+    */
+    'agent_revenue_sharing' => [
+        'customer_fee_rate' => env('AGENT_CUSTOMER_FEE_RATE', 0.02), // 2% fee on customer
+        'agent_commission_rate' => env('AGENT_COMMISSION_RATE', 0.75), // 75% of customer fee
+        'system_revenue_rate' => env('SYSTEM_REVENUE_RATE', 0.25), // 25% of customer fee
+        'max_transaction_amount' => env('AGENT_MAX_TRANSACTION', 10000), // $10,000 max per transaction
+        'daily_limit' => env('AGENT_DAILY_LIMIT', 50000), // $50,000 max per day
+        'monthly_limit' => env('AGENT_MONTHLY_LIMIT', 500000), // $500,000 max per month
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Default Transfer Fees
+    |--------------------------------------------------------------------------
+    |
+    | Default fees for regular transfers
+    |
+    */
+    'default_transfer_fee' => env('DEFAULT_TRANSFER_FEE', 4.99),
+    'default_express_fee' => env('DEFAULT_EXPRESS_FEE', 9.99),
 ];

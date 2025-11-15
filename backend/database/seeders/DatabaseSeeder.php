@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -12,12 +13,16 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            SubscriptionPlanSeeder::class, // ok first
-            CurrencySeeder::class,         // ✅ seed currencies BEFORE exchange rates
-            ExchangeRateSeeder::class,     // now safe: FK to currencies(code) will resolve
-            AdminSeeder::class,            // admin after base data
-            // (optionally) TestUserSeeder::class,
-            // (optionally) SearchTestUserSeeder::class,
+            SubscriptionPlanSeeder::class,
+            ExchangeRateSeeder::class,
+            AdminSeeder::class,
         ]);
+
+        // \App\Models\User::factory(10)->create();
+
+        // \App\Models\User::factory()->create([
+        //     'name' => 'Test User',
+        //     'email' => 'test@example.com',
+        // ]);
     }
 }

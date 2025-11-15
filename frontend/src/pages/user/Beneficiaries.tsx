@@ -5,85 +5,87 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, Mail, Phone, Building2, Search, Star, Shield, Zap, CreditCard, Smartphone, Banknote, User } from "lucide-react";
+import { UserSearch } from "@/components/UserSearch";
+import { Plus, Edit, Trash2, Mail, Phone, Building2, Search, Star, Shield, Zap, CreditCard, Smartphone, Banknote, User as UserIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { beneficiaryService, Beneficiary } from "@/services/beneficiaryService";
+import { User as UserType } from "@/services/userService";
 
 export default function Beneficiaries() {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [isAdding, setIsAdding] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState("all");
+  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedUser, setSelectedUser] = useState<UserType | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [editingBeneficiary, setEditingBeneficiary] = useState<Beneficiary | null>(null);
+  const [editPaymentMethod, setEditPaymentMethod] = useState<'bank' | 'wallet' | 'cash'>('wallet');
+  const [editAccountDetails, setEditAccountDetails] = useState('');
+  const [updating, setUpdating] = useState(false);
 
-  const beneficiaries = [
-    {
-      id: "1",
-      name: "John Smith",
-      email: "john.smith@email.com",
-      phone: "+44 20 7123 4567",
-      country: "United Kingdom",
-      countryCode: "🇬🇧",
-      bank: "Barclays Bank",
-      accountNumber: "GB24****8521",
-      type: "bank",
-      isVerified: true,
-      lastTransfer: "2 days ago",
-      totalTransfers: 12,
-      favorite: true
-    },
-    {
-      id: "2",
-      name: "Maria Garcia",
-      email: "maria.garcia@email.com",
-      phone: "+34 91 123 4567",
-      country: "Spain",
-      countryCode: "🇪🇸",
-      bank: "Banco Santander",
-      accountNumber: "ES34****2134",
-      type: "bank",
-      isVerified: true,
-      lastTransfer: "1 week ago",
-      totalTransfers: 8,
-      favorite: false
-    },
-    {
-      id: "3",
-      name: "David Chen",
-      email: "david.chen@email.com",
-      phone: "+86 138 0013 8000",
-      country: "China",
-      countryCode: "🇨🇳",
-      bank: "Mobile Wallet",
-      accountNumber: "WeChat Pay",
-      type: "wallet",
-      isVerified: false,
-      lastTransfer: "3 weeks ago",
-      totalTransfers: 3,
-      favorite: false
-    },
-    {
-      id: "4",
-      name: "Sophie Martin",
-      email: "sophie.martin@email.com",
-      phone: "+33 1 42 86 82 00",
-      country: "France",
-      countryCode: "🇫🇷",
-      bank: "BNP Paribas",
-      accountNumber: "FR76****5432",
-      type: "bank",
-      isVerified: true,
-      lastTransfer: "1 month ago",
-      totalTransfers: 5,
-      favorite: true
-    },
-  ];
+  // Load beneficiaries on component mount
+  useEffect(() => {
+    loadBeneficiaries();
+  }, []);
+
+
+  const loadBeneficiaries = async () => {
+    setLoading(true);
+    try {
+      const response = await beneficiaryService.getBeneficiaries();
+      if (response && response.success) {
+        setBeneficiaries(response.beneficiaries || []);
+      } else {
+        toast({
+          title: "Error",
+          description: response?.message || "Failed to load beneficiaries",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Failed to load beneficiaries:', error);
+      const errorMessage = error instanceof Error && error.message.includes('fetch')
+        ? "Cannot connect to server. Please make sure the backend is running on port 8000."
+        : "Failed to load beneficiaries";
+      toast({
+        title: "Connection Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      setBeneficiaries([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendMoney = (beneficiary: Beneficiary) => {
+    console.log('💰 Beneficiaries: Sending money to beneficiary:', beneficiary);
+    // Navigate to new transfer page with beneficiary data
+    navigate('/user/new-transfer', {
+      state: {
+        selectedBeneficiary: beneficiary,
+        prefillData: {
+          recipientName: beneficiary.name,
+          recipientEmail: beneficiary.email,
+          recipientPhone: beneficiary.phone,
+          payoutMethod: beneficiary.payment_method,
+          paymentMethod: beneficiary.payment_method
+        }
+      }
+    });
+  };
 
   const getTypeIcon = (type: string) => {
     switch (type) {
       case "bank": return CreditCard;
       case "wallet": return Smartphone;
       case "cash": return Banknote;
-      default: return User;
+      default: return UserIcon;
     }
   };
 
@@ -98,18 +100,133 @@ export default function Beneficiaries() {
 
   const filteredBeneficiaries = beneficiaries.filter(beneficiary => {
     const matchesSearch = beneficiary.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         beneficiary.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         beneficiary.country.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = filterType === "all" || beneficiary.type === filterType;
+                         beneficiary.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesFilter = filterType === "all" || beneficiary.payment_method === filterType;
     return matchesSearch && matchesFilter;
   });
 
-  const handleDelete = (name: string) => {
-    toast({
-      title: "Beneficiary Removed",
-      description: `${name} has been removed from your beneficiaries.`,
-      variant: "destructive",
-    });
+  const handleUserSelect = (user: UserType) => {
+    setSelectedUser(user);
+    setIsAdding(false);
+  };
+
+  const handleAddBeneficiary = async () => {
+    if (!selectedUser) {
+      toast({
+        title: "Validation Error",
+        description: "Please select a user",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await beneficiaryService.addBeneficiary({
+        beneficiary_user_id: selectedUser.id,
+        payment_method: 'wallet',
+        account_details: 'Wallet-to-wallet transfer',
+      });
+
+      if (response && response.success) {
+        toast({
+          title: "Success",
+          description: `${selectedUser.name} has been added as a beneficiary`,
+        });
+        setSelectedUser(null);
+        loadBeneficiaries(); // Reload the list
+      } else {
+        toast({
+          title: "Error",
+          description: response?.message || "Failed to add beneficiary",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Failed to add beneficiary:', error);
+      toast({
+        title: "Error",
+        description: "Failed to add beneficiary",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEdit = (beneficiary: Beneficiary) => {
+    setEditingBeneficiary(beneficiary);
+    setEditPaymentMethod((beneficiary.payment_method as 'bank' | 'wallet' | 'cash') || 'wallet');
+    setEditAccountDetails(beneficiary.account_details || '');
+  };
+
+  const handleUpdateBeneficiary = async () => {
+    if (!editingBeneficiary) return;
+
+    setUpdating(true);
+    try {
+      const response = await beneficiaryService.updateBeneficiary(editingBeneficiary.id, {
+        payment_method: editPaymentMethod,
+        account_details: editAccountDetails,
+      });
+
+      if (response && response.success) {
+        toast({
+          title: "Success",
+          description: "Beneficiary updated successfully",
+        });
+        setEditingBeneficiary(null);
+        setEditAccountDetails('');
+        setEditPaymentMethod('wallet');
+        loadBeneficiaries(); // Reload the list
+      } else {
+        toast({
+          title: "Error",
+          description: response?.message || "Failed to update beneficiary",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Failed to update beneficiary:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update beneficiary",
+        variant: "destructive",
+      });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to remove ${name} from your beneficiaries?\n\nThis action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      const response = await beneficiaryService.deleteBeneficiary(id);
+      if (response && response.success) {
+        toast({
+          title: "Beneficiary Removed",
+          description: `${name} has been removed from your beneficiaries.`,
+          variant: "destructive",
+        });
+        loadBeneficiaries(); // Reload the list
+      } else {
+        toast({
+          title: "Error",
+          description: response?.message || "Failed to remove beneficiary",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Failed to delete beneficiary:', error);
+      toast({
+        title: "Error",
+        description: "Failed to remove beneficiary",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -163,185 +280,329 @@ export default function Beneficiaries() {
           </Button>
         </div>
 
-        {/* Add Beneficiary Form */}
-        {isAdding && (
+        {/* User Search Component */}
+        {isAdding && !selectedUser && (
           <Card className="shadow-card border-none mb-6">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Plus className="w-5 h-5 text-primary" />
-                Add New Beneficiary
+                Search for User
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <form className="space-y-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input id="name" placeholder="Enter full name" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="email@example.com" required />
-                  </div>
-                </div>
-                
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <Input id="phone" type="tel" placeholder="+1 (555) 123-4567" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="country">Country</Label>
-                    <Select>
-                      <SelectTrigger id="country">
-                        <SelectValue placeholder="Select country" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="us">🇺🇸 United States</SelectItem>
-                        <SelectItem value="uk">🇬🇧 United Kingdom</SelectItem>
-                        <SelectItem value="es">🇪🇸 Spain</SelectItem>
-                        <SelectItem value="de">🇩🇪 Germany</SelectItem>
-                        <SelectItem value="fr">🇫🇷 France</SelectItem>
-                        <SelectItem value="cn">🇨🇳 China</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
+              <UserSearch
+                onUserSelect={handleUserSelect}
+                onCancel={() => setIsAdding(false)}
+                placeholder="Search by name, email, or phone number..."
+              />
+            </CardContent>
+          </Card>
+        )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="type">Payment Method</Label>
-                  <Select>
-                    <SelectTrigger id="type">
-                      <SelectValue placeholder="Select payment method" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="bank">Bank Transfer</SelectItem>
-                      <SelectItem value="wallet">Mobile Wallet</SelectItem>
-                      <SelectItem value="cash">Cash Pickup</SelectItem>
-                    </SelectContent>
-                  </Select>
+        {/* Selected User Form */}
+        {selectedUser && (
+          <Card className="shadow-card border-none mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UserIcon className="w-5 h-5 text-primary" />
+                Add {selectedUser.name} as Beneficiary
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Selected User Info */}
+              <div className="p-4 bg-muted/50 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-lg">
+                    {selectedUser.avatar}
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-semibold">{selectedUser.name}</h3>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      {selectedUser.email && (
+                        <div className="flex items-center gap-1">
+                          <Mail className="w-3 h-3" />
+                          <span>{selectedUser.email}</span>
+                        </div>
+                      )}
+                      {selectedUser.phone && (
+                        <div className="flex items-center gap-1">
+                          <Phone className="w-3 h-3" />
+                          <span>{selectedUser.phone}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
+              </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="details">Account Details</Label>
-                  <Input id="details" placeholder="Enter account number or wallet ID" required />
+              {/* Wallet-to-Wallet Info */}
+              <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
+                <div className="flex items-center gap-2 mb-2">
+                  <Smartphone className="w-5 h-5 text-primary" />
+                  <h4 className="font-semibold text-primary">Wallet-to-Wallet Transfer</h4>
                 </div>
+                <p className="text-sm text-muted-foreground">
+                  This beneficiary will be set up for direct wallet-to-wallet transfers. 
+                  No additional account details are required.
+                </p>
+              </div>
 
-                <div className="flex gap-3">
-                  <Button type="submit" className="gradient-hero text-white border-0">
-                    Add Beneficiary
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setIsAdding(false)}>
-                    Cancel
-                  </Button>
+              {/* Action Buttons */}
+              <div className="flex gap-3">
+                <Button 
+                  onClick={handleAddBeneficiary} 
+                  className="gradient-hero text-white border-0"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Adding...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Beneficiary
+                    </>
+                  )}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setSelectedUser(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Edit Beneficiary Form */}
+        {editingBeneficiary && (
+          <Card className="shadow-card border-none mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Edit className="w-5 h-5 text-primary" />
+                Edit Beneficiary
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Beneficiary Info */}
+              <div className="p-4 bg-muted/50 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-lg">
+                    {editingBeneficiary.name.charAt(0)}
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-semibold">{editingBeneficiary.name}</h3>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Mail className="w-3 h-3" />
+                        <span>{editingBeneficiary.email}</span>
+                      </div>
+                      {editingBeneficiary.phone && (
+                        <div className="flex items-center gap-1">
+                          <Phone className="w-3 h-3" />
+                          <span>{editingBeneficiary.phone}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </form>
+              </div>
+
+              {/* Payment Method Selection */}
+              <div className="space-y-2">
+                <Label htmlFor="edit-payment-method">Payment Method</Label>
+                <Select value={editPaymentMethod} onValueChange={(value: 'bank' | 'wallet' | 'cash') => setEditPaymentMethod(value)}>
+                  <SelectTrigger id="edit-payment-method">
+                    <SelectValue placeholder="Select payment method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="bank">Bank Transfer</SelectItem>
+                    <SelectItem value="wallet">Mobile Wallet</SelectItem>
+                    <SelectItem value="cash">Cash Pickup</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Account Details */}
+              <div className="space-y-2">
+                <Label htmlFor="edit-account-details">Account Details</Label>
+                <Input
+                  id="edit-account-details"
+                  placeholder="Enter account number, wallet ID, or pickup location"
+                  value={editAccountDetails}
+                  onChange={(e) => setEditAccountDetails(e.target.value)}
+                  required
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3">
+                <Button 
+                  onClick={handleUpdateBeneficiary} 
+                  className="gradient-hero text-white border-0"
+                  disabled={updating || !editAccountDetails.trim()}
+                >
+                  {updating ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    <>
+                      <Edit className="w-4 h-4 mr-2" />
+                      Update Beneficiary
+                    </>
+                  )}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setEditingBeneficiary(null);
+                    setEditAccountDetails('');
+                    setEditPaymentMethod('wallet');
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Loading State */}
+        {loading && (
+          <Card className="shadow-card border-none">
+            <CardContent className="text-center py-12">
+              <Loader2 className="w-8 h-8 text-primary mx-auto mb-4 animate-spin" />
+              <h3 className="text-lg font-semibold mb-2">Loading beneficiaries...</h3>
+              <p className="text-muted-foreground">Please wait while we fetch your beneficiaries</p>
             </CardContent>
           </Card>
         )}
 
         {/* Beneficiaries List */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredBeneficiaries.map((beneficiary) => {
-            const TypeIcon = getTypeIcon(beneficiary.type);
-            return (
-              <Card key={beneficiary.id} className="shadow-card hover:shadow-elegant transition-smooth border-none">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                        <User className="w-6 h-6 text-primary" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <CardTitle className="text-lg">{beneficiary.name}</CardTitle>
-                          {beneficiary.favorite && (
-                            <Star className="w-4 h-4 text-warning fill-warning" />
-                          )}
+        {!loading && (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {filteredBeneficiaries.map((beneficiary) => {
+              const TypeIcon = getTypeIcon(beneficiary.payment_method);
+              return (
+                <Card key={beneficiary.id} className="shadow-card hover:shadow-elegant transition-smooth border-none">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                          <UserIcon className="w-6 h-6 text-primary" />
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm">{beneficiary.countryCode}</span>
-                          <span className="text-sm text-muted-foreground">{beneficiary.country}</span>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <CardTitle className="text-lg">{beneficiary.name}</CardTitle>
+                            {beneficiary.is_favorite && (
+                              <Star className="w-4 h-4 text-warning fill-warning" />
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="text-xs">
+                              {beneficiary.user_type}
+                            </Badge>
+                            <Badge variant="outline" className={`text-xs ${getTypeColor(beneficiary.status)}`}>
+                              {beneficiary.status}
+                            </Badge>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon">
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(beneficiary.name)}
-                      >
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm">{beneficiary.phone}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm">{beneficiary.email}</span>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t">
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-sm font-medium">Account Details</p>
-                      <Badge variant="outline" className={getTypeColor(beneficiary.type)}>
-                        <TypeIcon className="w-3 h-3 mr-1" />
-                        {beneficiary.type}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{beneficiary.bank}</p>
-                    <p className="text-sm font-medium">{beneficiary.accountNumber}</p>
-                    {beneficiary.isVerified && (
-                      <div className="flex items-center gap-1 mt-2">
-                        <Shield className="w-3 h-3 text-success" />
-                        <span className="text-xs text-success">Verified</span>
+                      <div className="flex gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => handleEdit(beneficiary)}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(beneficiary.id, beneficiary.name)}
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
                       </div>
-                    )}
-                  </div>
-
-                  <div className="pt-2 border-t">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Last transfer:</span>
-                      <span>{beneficiary.lastTransfer}</span>
                     </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Total transfers:</span>
-                      <span className="font-semibold">{beneficiary.totalTransfers}</span>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      {beneficiary.phone && (
+                        <div className="flex items-center gap-2">
+                          <Phone className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-sm">{beneficiary.phone}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-sm">{beneficiary.email}</span>
+                      </div>
                     </div>
-                  </div>
 
-                  <Button className="w-full gradient-hero text-white border-0">
-                    <Zap className="w-4 h-4 mr-2" />
-                    Send Money
-                  </Button>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                    <div className="pt-2 border-t">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-sm font-medium">Transfer Type</p>
+                        <Badge variant="outline" className="bg-primary/10 text-primary">
+                          <Smartphone className="w-3 h-3 mr-1" />
+                          Wallet-to-Wallet
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground">Direct wallet transfer</p>
+                      {beneficiary.is_verified && (
+                        <div className="flex items-center gap-1 mt-2">
+                          <Shield className="w-3 h-3 text-success" />
+                          <span className="text-xs text-success">Verified</span>
+                        </div>
+                      )}
+                    </div>
 
-        {filteredBeneficiaries.length === 0 && (
+                    <div className="pt-2 border-t">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-muted-foreground">Last transfer:</span>
+                        <span>{beneficiary.last_transfer_date ? new Date(beneficiary.last_transfer_date).toLocaleDateString() : 'Never'}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-muted-foreground">Total transfers:</span>
+                        <span className="font-semibold">{beneficiary.total_transfers}</span>
+                      </div>
+                    </div>
+
+                    <Button 
+                      className="w-full gradient-hero text-white border-0"
+                      onClick={() => handleSendMoney(beneficiary)}
+                    >
+                      <Zap className="w-4 h-4 mr-2" />
+                      Send Money
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+
+        {!loading && filteredBeneficiaries.length === 0 && (
           <Card className="shadow-card border-none">
             <CardContent className="text-center py-12">
-              <User className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+              <UserIcon className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No beneficiaries found</h3>
               <p className="text-muted-foreground mb-4">
                 {searchTerm ? "Try adjusting your search terms" : "Add your first beneficiary to get started"}
               </p>
-              <Button onClick={() => setIsAdding(true)} className="gradient-hero text-white border-0">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Beneficiary
-              </Button>
+              <div className="space-y-2">
+                <Button onClick={() => setIsAdding(true)} className="gradient-hero text-white border-0">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Beneficiary
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}

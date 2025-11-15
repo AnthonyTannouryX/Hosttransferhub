@@ -22,6 +22,7 @@ class AuthRepository
             'status' => 'pending',
             'email_verified' => false,
             'admin_approved' => $data['user_type'] === 'agent' ? false : true,
+            'subscription_status' => 'active',
         ]);
     }
 
@@ -36,6 +37,7 @@ class AuthRepository
             'latitude' => $data['latitude'] ?? null,
             'longitude' => $data['longitude'] ?? null,
             'phone' => $data['store_phone'] ?? $data['phone'],
+            'opening_hours' => $data['opening_hours'] ?? null,
             'status' => 'pending',
         ]);
     }
@@ -74,5 +76,64 @@ class AuthRepository
     public function getUserWithAgentStore(string $userId): ?User
     {
         return User::with('agentStores')->find($userId);
+    }
+
+    public function getPersonalUsers(array $filters = []): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        $query = User::where('user_type', 'personal');
+
+        // Apply search filter
+        if (isset($filters['search']) && !empty($filters['search'])) {
+            $searchTerm = $filters['search'];
+            $query->where(function ($q) use ($searchTerm) {
+                $q->where('first_name', 'like', "%{$searchTerm}%")
+                  ->orWhere('last_name', 'like', "%{$searchTerm}%")
+                  ->orWhere('email', 'like', "%{$searchTerm}%")
+                  ->orWhere('phone', 'like', "%{$searchTerm}%");
+            });
+        }
+
+        // Apply status filter
+        if (isset($filters['status']) && $filters['status'] !== 'all') {
+            $query->where('status', $filters['status']);
+        }
+
+        // Apply verification filter
+        if (isset($filters['verification']) && $filters['verification'] !== 'all') {
+            if ($filters['verification'] === 'verified') {
+                $query->where('email_verified', true);
+            } elseif ($filters['verification'] === 'unverified') {
+                $query->where('email_verified', false);
+            }
+        }
+
+        // Apply sorting
+        $sortBy = $filters['sort_by'] ?? 'created_at';
+        $sortOrder = $filters['sort_order'] ?? 'desc';
+        $query->orderBy($sortBy, $sortOrder);
+
+        // Paginate results
+        $perPage = $filters['per_page'] ?? 20;
+        return $query->paginate($perPage);
+    }
+
+    public function suspendUser(string $userId): bool
+    {
+        $user = User::find($userId);
+        if (!$user) {
+            return false;
+        }
+        
+        return $user->update(['status' => 'suspended']);
+    }
+
+    public function unsuspendUser(string $userId): bool
+    {
+        $user = User::find($userId);
+        if (!$user) {
+            return false;
+        }
+        
+        return $user->update(['status' => 'active']);
     }
 }

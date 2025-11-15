@@ -15,11 +15,10 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    public $incrementing = false;
     protected $keyType = 'string';
+    public $incrementing = false;
 
     protected $fillable = [
-        'id',
         'email',
         'password',
         'first_name',
@@ -27,8 +26,7 @@ class User extends Authenticatable
         'phone',
         'user_type',
         'status',
-        // NOTE: use the exact DB column name
-        'email_verified_at',
+        'email_verified',
         'admin_approved',
         'email_verification_token',
         'password_reset_token',
@@ -36,30 +34,24 @@ class User extends Authenticatable
         'subscription_status',
         'subscription_expires_at',
         'auto_renew',
+        'stripe_customer_id',
     ];
 
     protected $hidden = [
         'password',
-        // add if present in your schema (safe to include even if absent)
-        'remember_token',
     ];
 
     protected $casts = [
-        // your schema uses TINYINT(1) for these; cast as booleans
-        'email_verified_at' => 'boolean',
+        'email_verified' => 'boolean',
         'admin_approved' => 'boolean',
-        'auto_renew' => 'boolean',
-
-        // these are timestamps in your table
         'subscription_expires_at' => 'datetime',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
+        'auto_renew' => 'boolean',
     ];
 
     protected static function boot()
     {
         parent::boot();
-
+        
         static::creating(function ($model) {
             if (empty($model->id)) {
                 $model->id = Str::uuid()->toString();
@@ -67,5 +59,55 @@ class User extends Authenticatable
         });
     }
 
-    // … keep your relationships/methods as-is …
+    // Relationships
+    public function agentStores(): HasMany
+    {
+        return $this->hasMany(AgentStore::class);
+    }
+
+    public function agentStore(): HasOne
+    {
+        return $this->hasOne(AgentStore::class);
+    }
+
+    // Subscription relationships
+    public function currentPlan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'current_plan_id');
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(UserSubscription::class);
+    }
+
+    public function activeSubscription(): HasOne
+    {
+        return $this->hasOne(UserSubscription::class)->where('status', 'active');
+    }
+
+    // Wallet relationships
+    public function wallets(): HasMany
+    {
+        return $this->hasMany(Wallet::class);
+    }
+
+    // Payment method relationships
+    public function paymentMethods(): HasMany
+    {
+        return $this->hasMany(PaymentMethod::class);
+    }
+
+    // Subscription helper methods
+    public function hasActiveSubscription(): bool
+    {
+        return $this->subscription_status === 'active' && 
+               ($this->subscription_expires_at === null || $this->subscription_expires_at > now());
+    }
+
+    public function isOnFreePlan(): bool
+    {
+        return $this->subscription_status === 'free' || 
+               ($this->currentPlan && $this->currentPlan->isFree());
+    }
 }

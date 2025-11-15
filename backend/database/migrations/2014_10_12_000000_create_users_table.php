@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     /**
      * Run the migrations.
      */
@@ -18,8 +19,8 @@ return new class extends Migration {
             $table->string('last_name');
             $table->string('phone')->nullable();
             $table->enum('user_type', ['personal', 'agent', 'admin'])->default('personal');
-            $table->enum('status', ['active', 'inactive', 'pending'])->default('pending');
-            $table->boolean('email_verified_at')->default(false);
+            $table->enum('status', ['active', 'inactive', 'pending', 'suspended'])->default('pending');
+            $table->boolean('email_verified')->default(false);
             $table->boolean('admin_approved')->default(false);
             $table->timestamps();
         });
