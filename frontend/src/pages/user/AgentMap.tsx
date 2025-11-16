@@ -9,15 +9,12 @@ import {
   MapPin,
   Phone,
   Clock,
-  Star,
   Search,
   Navigation as NavIcon,
-  DollarSign,
-  Zap,
   Shield,
   Globe,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 
 // ✅ Leaflet imports
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
@@ -33,10 +30,12 @@ type Store = {
   address: string | null;
   city: string | null;
   country: string | null;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   phone: string | null;
   status: "active" | "inactive" | "pending";
+  opening_hours?: any;
+  distance_km?: number;
 };
 
 type Suggestion = { id: string; store_name: string };
@@ -84,7 +83,9 @@ function TrackCenter({ onChange }: { onChange: (lat: number, lng: number) => voi
     };
     map.on("moveend", handler);
     handler(); // initial
-    return () => map.off("moveend", handler);
+    return () => {
+      map.off("moveend", handler);
+    };
   }, [map, onChange]);
   return null;
 }
@@ -98,12 +99,22 @@ export default function AgentMap() {
 
   // ✅ Real stores from backend for the MAP
   const [stores, setStores] = useState<Store[]>([]);
-  const points = useMemo<[number, number][]>(() => stores.map((s) => [s.latitude, s.longitude]), [stores]);
-  const initialCenter: [number, number] = points[0] ?? [40.7128, -74.006]; // NYC fallback
+  const points = useMemo<[number, number][]>(
+    () => stores
+      .filter((s) => s.latitude !== null && s.longitude !== null)
+      .map((s) => [s.latitude!, s.longitude!]),
+    [stores]
+  );
+  const initialCenter: [number, number] = points[0] ?? [33.8886, 35.4955]; // Lebanon fallback (Beirut)
 
   // map center + radius for backend "near me"
   const [mapCenter, setMapCenter] = useState<[number, number]>(initialCenter);
-  const [radiusKm] = useState(5);
+  const [radiusKm] = useState(100); // 100km radius to cover most of Lebanon
+
+  // Memoized callback for map center changes
+  const handleMapCenterChange = useCallback((lat: number, lng: number) => {
+    setMapCenter([lat, lng]);
+  }, []);
 
   // suggestions state
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -121,10 +132,10 @@ export default function AgentMap() {
       sort: "distance",
     };
 
-    if (selectedFilter === "open") params.open_now = true;
-    if (selectedFilter === "cash-in") params.type = "cash_in";
-    if (selectedFilter === "cash-out") params.type = "cash_out";
-    if (selectedFilter === "mobile") params.type = "mobile_wallet";
+    // Only add open_now filter if "open" is selected
+    if (selectedFilter === "open") {
+      params.open_now = true;
+    }
 
     try {
       const data = await getStores(params);
@@ -169,75 +180,32 @@ export default function AgentMap() {
     };
   }, [searchLocation]);
 
-  const agents = [
-    {
-      id: "1",
-      name: "Downtown Store #1247",
-      address: "123 Main Street, Downtown District",
-      city: "New York, NY 10001",
-      phone: "+1 (555) 123-4567",
-      rating: 4.8,
-      reviews: 127,
-      distance: "0.3 miles",
-      status: "open",
-      hours: "9:00 AM - 8:00 PM",
-      services: ["Cash In", "Cash Out", "Mobile Wallet"],
-      commission: "2.5%",
-      image: "🏪",
-    },
-    {
-      id: "2",
-      name: "Central Plaza Store",
-      address: "456 Central Avenue",
-      city: "New York, NY 10002",
-      phone: "+1 (555) 234-5678",
-      rating: 4.6,
-      reviews: 89,
-      distance: "0.8 miles",
-      status: "open",
-      hours: "8:00 AM - 9:00 PM",
-      services: ["Cash In", "Cash Out", "Bank Transfer"],
-      commission: "2.8%",
-      image: "🏬",
-    },
-    {
-      id: "3",
-      name: "Westside Convenience",
-      address: "789 West Street",
-      city: "New York, NY 10003",
-      phone: "+1 (555) 345-6789",
-      rating: 4.4,
-      reviews: 56,
-      distance: "1.2 miles",
-      status: "busy",
-      hours: "10:00 AM - 7:00 PM",
-      services: ["Cash In", "Mobile Wallet"],
-      commission: "3.0%",
-      image: "🏪",
-    },
-    {
-      id: "4",
-      name: "Financial District Store",
-      address: "321 Wall Street",
-      city: "New York, NY 10004",
-      phone: "+1 (555) 456-7890",
-      rating: 4.9,
-      reviews: 203,
-      distance: "1.5 miles",
-      status: "open",
-      hours: "7:00 AM - 10:00 PM",
-      services: ["Cash In", "Cash Out", "Bank Transfer", "Mobile Wallet"],
-      commission: "2.2%",
-      image: "🏦",
-    },
-  ];
+  // Helper function to get today's opening hours
+  const getTodayHours = (openingHours: any) => {
+    if (!openingHours) return "Hours not available";
+
+    const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const today = days[new Date().getDay()];
+    const todayHours = openingHours[today];
+
+    if (!todayHours) return "Hours not available";
+
+    // Handle different opening hours formats
+    if (todayHours.isOpen === false) return "Closed";
+    if (todayHours.startTime && todayHours.endTime) {
+      return `${todayHours.startTime} - ${todayHours.endTime}`;
+    }
+    if (todayHours.hours && todayHours.hours.length > 0) {
+      const firstSlot = todayHours.hours[0];
+      return `${firstSlot.open} - ${firstSlot.close}`;
+    }
+
+    return "Open";
+  };
 
   const filters = [
     { value: "all", label: "All Stores", icon: Globe },
     { value: "open", label: "Open Now", icon: Clock },
-    { value: "cash-in", label: "Cash In", icon: DollarSign },
-    { value: "cash-out", label: "Cash Out", icon: DollarSign },
-    { value: "mobile", label: "Mobile Wallet", icon: Zap },
   ];
 
   const getStatusColor = (status: string) => {
@@ -354,159 +322,125 @@ export default function AgentMap() {
               className="rounded-lg overflow-hidden"
               style={{ height: 384, width: "100%", border: "1px solid hsl(var(--border))" }}
             >
-              <MapContainer center={initialCenter} zoom={13} scrollWheelZoom style={{ height: "100%", width: "100%" }}>
+              <MapContainer center={initialCenter} zoom={13} scrollWheelZoom={true} style={{ height: "100%", width: "100%" }}>
                 <TileLayer
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   attribution="&copy; OpenStreetMap contributors"
                 />
-
                 <FitToMarkers points={points} />
-                <TrackCenter onChange={(lat, lng) => setMapCenter([lat, lng])} />
-
-                {stores.map((s) => (
-                  <Marker key={s.id} position={[s.latitude, s.longitude]} icon={redPin}>
-                    <Popup>
-                      <div style={{ lineHeight: 1.3 }}>
-                        <strong>{s.store_name}</strong>
-                        <br />
-                        {s.address ? `${s.address}, ` : ""}
-                        {s.city}
-                        {s.country ? `, ${s.country}` : ""}
-                        <br />
-                        {s.phone && (
-                          <>
-                            📞 {s.phone}
-                            <br />
-                          </>
-                        )}
-                        Status: <b>{s.status}</b>
-                      </div>
-                    </Popup>
-                  </Marker>
-                ))}
+                <TrackCenter onChange={handleMapCenterChange} />
+                {stores
+                  .filter((s) => s.latitude !== null && s.longitude !== null)
+                  .map((s) => (
+                    <Marker key={s.id} position={[s.latitude!, s.longitude!]} icon={redPin}>
+                      <Popup>
+                        <div style={{ lineHeight: 1.3 }}>
+                          <strong>{s.store_name}</strong>
+                          <br />
+                          {s.address ? `${s.address}, ` : ""}
+                          {s.city}
+                          {s.country ? `, ${s.country}` : ""}
+                          <br />
+                          {s.phone && (
+                            <>
+                              📞 {s.phone}
+                              <br />
+                            </>
+                          )}
+                          Status: <b>{s.status}</b>
+                        </div>
+                      </Popup>
+                    </Marker>
+                  ))}
               </MapContainer>
             </div>
           </CardContent>
         </Card>
 
-        {/* Agent List (your existing mock cards) */}
+        {/* Agent Store List */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {agents.map((agent) => (
-            <Card key={agent.id} className="shadow-card hover:shadow-elegant transition-smooth border-none">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="text-2xl">{agent.image}</div>
-                    <div>
-                      <CardTitle className="text-lg">{agent.name}</CardTitle>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Badge variant="secondary" className={getStatusColor(agent.status)}>
-                          {getStatusText(agent.status)}
-                        </Badge>
-                        <span className="text-sm text-muted-foreground">{agent.distance}</span>
+          {stores.length === 0 ? (
+            <div className="col-span-full text-center py-12">
+              <MapPin className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-lg font-medium">No stores found</p>
+              <p className="text-sm text-muted-foreground">Try adjusting your search or filters</p>
+            </div>
+          ) : (
+            stores.map((store) => (
+              <Card key={store.id} className="shadow-card hover:shadow-elegant transition-smooth border-none">
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="text-2xl">🏪</div>
+                      <div>
+                        <CardTitle className="text-lg">{store.store_name}</CardTitle>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="secondary" className={getStatusColor(store.status)}>
+                            {getStatusText(store.status)}
+                          </Badge>
+                        </div>
                       </div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="flex items-center gap-1">
-                      <Star className="w-4 h-4 text-warning fill-warning" />
-                      <span className="font-semibold">{agent.rating}</span>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    {(store.address || store.city) && (
+                      <div className="flex items-start gap-2">
+                        <MapPin className="w-4 h-4 text-muted-foreground mt-1" />
+                        <div>
+                          {store.address && <p className="text-sm font-medium">{store.address}</p>}
+                          {store.city && (
+                            <p className="text-sm text-muted-foreground">
+                              {store.city}{store.country ? `, ${store.country}` : ""}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {store.phone && (
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-sm">{store.phone}</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm">{getTodayHours(store.opening_hours)}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground">{agent.reviews} reviews</p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="w-4 h-4 text-muted-foreground mt-1" />
-                    <div>
-                      <p className="text-sm font-medium">{agent.address}</p>
-                      <p className="text-sm text-muted-foreground">{agent.city}</p>
-                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm">{agent.phone}</span>
+                  <div className="flex gap-2 pt-2 border-t">
+                    {store.phone && (
+                      <Button variant="outline" size="sm" className="flex-1" asChild>
+                        <a href={`tel:${store.phone}`}>
+                          <Phone className="w-4 h-4 mr-1" />
+                          Call
+                        </a>
+                      </Button>
+                    )}
+                    {store.latitude && store.longitude && (
+                      <Button variant="outline" size="sm" className="flex-1" asChild>
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${store.latitude},${store.longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <NavIcon className="w-4 h-4 mr-1" />
+                          Directions
+                        </a>
+                      </Button>
+                    )}
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm">{agent.hours}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-sm font-medium mb-2">Available Services</p>
-                  <div className="flex flex-wrap gap-1">
-                    {agent.services.map((service, index) => (
-                      <Badge key={index} variant="outline" className="text-xs">
-                        {service}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t">
-                  <div className="text-sm">
-                    <span className="text-muted-foreground">Commission: </span>
-                    <span className="font-semibold">{agent.commission}</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
-                      <Phone className="w-4 h-4 mr-1" />
-                      Call
-                    </Button>
-                    <Button variant="outline" size="sm">
-                      <NavIcon className="w-4 h-4 mr-1" />
-                      Directions
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
 
-        {/* Quick Stats */}
-        <Card className="shadow-card border-none mt-8">
-          <CardHeader>
-            <CardTitle>Agent Network Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-6 md:grid-cols-4">
-              <div className="text-center">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-3">
-                  <MapPin className="w-6 h-6 text-primary" />
-                </div>
-                <p className="text-2xl font-bold">847</p>
-                <p className="text-sm text-muted-foreground">Active Agents</p>
-              </div>
-              <div className="text-center">
-                <div className="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center mx-auto mb-3">
-                  <Globe className="w-6 h-6 text-success" />
-                </div>
-                <p className="text-2xl font-bold">150+</p>
-                <p className="text-sm text-muted-foreground">Countries</p>
-              </div>
-              <div className="text-center">
-                <div className="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center mx-auto mb-3">
-                  <Clock className="w-6 h-6 text-warning" />
-                </div>
-                <p className="text-2xl font-bold">24/7</p>
-                <p className="text-sm text-muted-foreground">Support</p>
-              </div>
-              <div className="text-center">
-                <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center mx-auto mb-3">
-                  <Shield className="w-6 h-6 text-secondary" />
-                </div>
-                <p className="text-2xl font-bold">99.9%</p>
-                <p className="text-sm text-muted-foreground">Success Rate</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      
       </main>
     </div>
   );

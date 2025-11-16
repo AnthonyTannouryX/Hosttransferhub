@@ -34,6 +34,12 @@ Route::prefix('exchange-rates')->group(function () {
     Route::get('/rate-change', [App\Http\Controllers\Api\ExchangeRateController::class, 'getRateChange']);
 });
 
+// Public agent store routes
+Route::prefix('public')->group(function () {
+    Route::get('/stores', [App\Http\Controllers\Api\PublicController::class, 'getStores']);
+    Route::get('/store-suggestions', [App\Http\Controllers\Api\PublicController::class, 'getStoreSuggestions']);
+});
+
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);

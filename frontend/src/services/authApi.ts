@@ -4,9 +4,16 @@ import { API_CONFIG, AUTH_ENDPOINTS, STORAGE_KEYS } from '../config';
 export const authApi = {
   // Register new user
   register: async (data: RegisterData): Promise<AuthResponse> => {
+    // First, get CSRF cookie
+    await fetch(`${API_CONFIG.BASE_URL.replace('/api', '')}/sanctum/csrf-cookie`, {
+      method: 'GET',
+      credentials: 'include',
+    });
+
     const response = await fetch(`${API_CONFIG.BASE_URL}${AUTH_ENDPOINTS.REGISTER}`, {
       method: 'POST',
       headers: API_CONFIG.DEFAULT_HEADERS,
+      credentials: 'include',
       body: JSON.stringify(data),
     });
 
@@ -20,22 +27,29 @@ export const authApi = {
 
   // Login user
   login: async (data: LoginData): Promise<AuthResponse> => {
+    // First, get CSRF cookie
+    await fetch(`${API_CONFIG.BASE_URL.replace('/api', '')}/sanctum/csrf-cookie`, {
+      method: 'GET',
+      credentials: 'include',
+    });
+
     const response = await fetch(`${API_CONFIG.BASE_URL}${AUTH_ENDPOINTS.LOGIN}`, {
       method: 'POST',
       headers: API_CONFIG.DEFAULT_HEADERS,
+      credentials: 'include',
       body: JSON.stringify(data),
     });
 
     if (!response.ok) {
       const errorData = await response.json();
-      
+
       // Extract specific error message from errors object
       let errorMessage = errorData.message || 'Login failed';
-      
+
       if (errorData.errors && errorData.errors.email && errorData.errors.email.length > 0) {
         errorMessage = errorData.errors.email[0];
       }
-      
+
       throw new Error(errorMessage);
     }
 

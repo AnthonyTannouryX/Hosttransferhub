@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeftRight, Mail, Eye, EyeOff, User, Building2, Clock } from "lucide-react";
+import { ArrowLeftRight, Mail, Eye, EyeOff, User, Building2, Clock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,12 +12,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { RegisterData, LoginData } from "@/services/authApi";
 import { PasswordStrengthIndicator } from "@/components/PasswordStrengthIndicator";
 import OpeningHoursSelector, { OpeningHours } from "@/components/OpeningHoursSelector";
+import LocationPicker from "@/components/LocationPicker";
 
 export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
   const [userType, setUserType] = useState<"personal" | "agent">("personal");
   const [activeTab, setActiveTab] = useState<"signin" | "signup">("signin");
   const [signupPassword, setSignupPassword] = useState("");
+  const [storeLocation, setStoreLocation] = useState({ lat: 33.8886, lng: 35.4955 }); // Default to Beirut
   const [openingHours, setOpeningHours] = useState<OpeningHours>({
     monday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
     tuesday: { isOpen: false, hours: [{ open: '09:00', close: '17:00' }] },
@@ -87,6 +89,8 @@ export default function Auth() {
           address: formData.get('address') as string,
           city: formData.get('city') as string,
           country: formData.get('country') as string,
+          latitude: storeLocation.lat,
+          longitude: storeLocation.lng,
           opening_hours: openingHours,
         }),
       };
@@ -338,16 +342,33 @@ export default function Auth() {
                         )}
                         
                         {userType === "agent" && (
-                          <div className="space-y-4 p-4 bg-white rounded-lg border border-gray-200">
-                            <h6 className="font-semibold text-gray-900 flex items-center gap-2">
-                              <Clock className="w-4 h-4 text-green-600" />
-                              Store Opening Hours
-                            </h6>
-                            <OpeningHoursSelector
-                              value={openingHours}
-                              onChange={setOpeningHours}
-                            />
-                          </div>
+                          <>
+                            <div className="space-y-4 p-4 bg-white rounded-lg border border-gray-200">
+                              <h6 className="font-semibold text-gray-900 flex items-center gap-2">
+                                <Clock className="w-4 h-4 text-green-600" />
+                                Store Opening Hours
+                              </h6>
+                              <OpeningHoursSelector
+                                value={openingHours}
+                                onChange={setOpeningHours}
+                              />
+                            </div>
+
+                            <div className="space-y-4 p-4 bg-white rounded-lg border border-gray-200">
+                              <h6 className="font-semibold text-gray-900 flex items-center gap-2">
+                                <MapPin className="w-4 h-4 text-green-600" />
+                                Store Location
+                              </h6>
+                              <p className="text-sm text-gray-600 mb-3">
+                                Pin your exact store location on the map. This will help customers find your store easily.
+                              </p>
+                              <LocationPicker
+                                initialLat={storeLocation.lat}
+                                initialLng={storeLocation.lng}
+                                onLocationChange={(lat, lng) => setStoreLocation({ lat, lng })}
+                              />
+                            </div>
+                          </>
                         )}
                         
                         <div className="space-y-2">
