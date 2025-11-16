@@ -11,6 +11,7 @@ import VerifyEmail from "./pages/VerifyEmail";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import 'leaflet/dist/leaflet.css';
 
 // User Pages
 import UserDashboard from "./pages/user/Dashboard";
@@ -37,6 +38,9 @@ import ManageAgents from "./pages/admin/ManageAgents";
 import ManageTransactions from "./pages/admin/ManageTransactions";
 import AdminWallet from "./pages/admin/Wallet";
 import Reports from "./pages/admin/Reports";
+
+// ✅ Import the test component
+import TestAuth from "./pages/TestAuth";
 
 const queryClient = new QueryClient();
 
@@ -176,6 +180,9 @@ const App = () => (
             </ProtectedRoute>
           } />
           
+          {/* ✅ Test Route for backend connection */}
+          <Route path="/test-auth" element={<TestAuth />} />
+
           {/* Catch-all 404 route */}
           <Route path="*" element={<NotFound />} />
         </Routes>

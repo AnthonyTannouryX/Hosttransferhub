@@ -3,12 +3,171 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Phone, Clock, Star, Filter, Search, Navigation as NavIcon, DollarSign, Users, Zap, Shield, Globe } from "lucide-react";
-import { useState } from "react";
+import { redPin } from "@/lib/leaflet-icons";
 
+import {
+  MapPin,
+  Phone,
+  Clock,
+  Star,
+  Search,
+  Navigation as NavIcon,
+  DollarSign,
+  Zap,
+  Shield,
+  Globe,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+
+// ✅ Leaflet imports
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import L from "@/lib/leaflet-icons"; // fixes marker icons for Vite
+// import "leaflet/dist/leaflet.css"; // if not already global
+
+// --------------------------------------
+// Types
+// --------------------------------------
+type Store = {
+  id: string;
+  store_name: string;
+  address: string | null;
+  city: string | null;
+  country: string | null;
+  latitude: number;
+  longitude: number;
+  phone: string | null;
+  status: "active" | "inactive" | "pending";
+};
+
+type Suggestion = { id: string; store_name: string };
+
+// --------------------------------------
+// Small helpers (fetch + map center tracker)
+// --------------------------------------
+async function getStores(params: Record<string, string | number | boolean | undefined>) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") qs.append(k, String(v));
+  });
+  const res = await fetch(`http://localhost:8000/api/public/stores?${qs.toString()}`);
+  if (!res.ok) throw new Error("Failed to load stores");
+  const json = await res.json();
+  return (json?.data ?? []) as Store[];
+}
+
+async function getSuggestions(q: string): Promise<Suggestion[]> {
+  const res = await fetch(
+    `http://localhost:8000/api/public/store-suggestions?q=${encodeURIComponent(q)}`
+  );
+  if (!res.ok) return [];
+  const json = await res.json();
+  return (json?.data ?? []) as Suggestion[];
+}
+
+function FitToMarkers({ points }: { points: [number, number][] }) {
+  const map = useMap();
+  useEffect(() => {
+      if (!points.length) return;
+      const bounds = L.latLngBounds(points.map(([lat, lng]) => L.latLng(lat, lng)));
+      map.fitBounds(bounds, { padding: [40, 40] });
+      // No cleanup needed
+    }, [points, map]);
+  return null;
+}
+
+function TrackCenter({ onChange }: { onChange: (lat: number, lng: number) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    const handler = () => {
+      const c = map.getCenter();
+      onChange(c.lat, c.lng);
+    };
+    map.on("moveend", handler);
+    handler(); // initial
+    return () => map.off("moveend", handler);
+  }, [map, onChange]);
+  return null;
+}
+
+// --------------------------------------
+// Page
+// --------------------------------------
 export default function AgentMap() {
   const [searchLocation, setSearchLocation] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
+
+  // ✅ Real stores from backend for the MAP
+  const [stores, setStores] = useState<Store[]>([]);
+  const points = useMemo<[number, number][]>(() => stores.map((s) => [s.latitude, s.longitude]), [stores]);
+  const initialCenter: [number, number] = points[0] ?? [40.7128, -74.006]; // NYC fallback
+
+  // map center + radius for backend "near me"
+  const [mapCenter, setMapCenter] = useState<[number, number]>(initialCenter);
+  const [radiusKm] = useState(5);
+
+  // suggestions state
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  // unified fetch based on current UI state
+  const fetchAndSetStores = async () => {
+    const [lat, lng] = mapCenter;
+
+    const params: Record<string, string | number | boolean | undefined> = {
+      q: searchLocation || undefined,
+      lat,
+      lng,
+      radius_km: radiusKm,
+      sort: "distance",
+    };
+
+    if (selectedFilter === "open") params.open_now = true;
+    if (selectedFilter === "cash-in") params.type = "cash_in";
+    if (selectedFilter === "cash-out") params.type = "cash_out";
+    if (selectedFilter === "mobile") params.type = "mobile_wallet";
+
+    try {
+      const data = await getStores(params);
+      setStores(data);
+    } catch {
+      setStores([]);
+    }
+  };
+
+  // initial load
+  useEffect(() => {
+    fetchAndSetStores();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // refetch when the tab changes
+  useEffect(() => {
+    fetchAndSetStores();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedFilter]);
+
+  // fetch suggestions as user types (debounced)
+  useEffect(() => {
+    if (searchLocation.trim().length < 2) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+    const controller = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const items = await getSuggestions(searchLocation);
+        setSuggestions(items);
+        setShowSuggestions(true);
+      } catch {
+        setSuggestions([]);
+      }
+    }, 300);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
+  }, [searchLocation]);
 
   const agents = [
     {
@@ -24,10 +183,10 @@ export default function AgentMap() {
       hours: "9:00 AM - 8:00 PM",
       services: ["Cash In", "Cash Out", "Mobile Wallet"],
       commission: "2.5%",
-      image: "🏪"
+      image: "🏪",
     },
     {
-      id: "2", 
+      id: "2",
       name: "Central Plaza Store",
       address: "456 Central Avenue",
       city: "New York, NY 10002",
@@ -39,13 +198,13 @@ export default function AgentMap() {
       hours: "8:00 AM - 9:00 PM",
       services: ["Cash In", "Cash Out", "Bank Transfer"],
       commission: "2.8%",
-      image: "🏬"
+      image: "🏬",
     },
     {
       id: "3",
       name: "Westside Convenience",
       address: "789 West Street",
-      city: "New York, NY 10003", 
+      city: "New York, NY 10003",
       phone: "+1 (555) 345-6789",
       rating: 4.4,
       reviews: 56,
@@ -54,7 +213,7 @@ export default function AgentMap() {
       hours: "10:00 AM - 7:00 PM",
       services: ["Cash In", "Mobile Wallet"],
       commission: "3.0%",
-      image: "🏪"
+      image: "🏪",
     },
     {
       id: "4",
@@ -69,8 +228,8 @@ export default function AgentMap() {
       hours: "7:00 AM - 10:00 PM",
       services: ["Cash In", "Cash Out", "Bank Transfer", "Mobile Wallet"],
       commission: "2.2%",
-      image: "🏦"
-    }
+      image: "🏦",
+    },
   ];
 
   const filters = [
@@ -78,31 +237,39 @@ export default function AgentMap() {
     { value: "open", label: "Open Now", icon: Clock },
     { value: "cash-in", label: "Cash In", icon: DollarSign },
     { value: "cash-out", label: "Cash Out", icon: DollarSign },
-    { value: "mobile", label: "Mobile Wallet", icon: Zap }
+    { value: "mobile", label: "Mobile Wallet", icon: Zap },
   ];
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "open": return "bg-success/10 text-success";
-      case "busy": return "bg-warning/10 text-warning";
-      case "closed": return "bg-destructive/10 text-destructive";
-      default: return "bg-muted/10 text-muted-foreground";
+      case "open":
+        return "bg-success/10 text-success";
+      case "busy":
+        return "bg-warning/10 text-warning";
+      case "closed":
+        return "bg-destructive/10 text-destructive";
+      default:
+        return "bg-muted/10 text-muted-foreground";
     }
   };
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case "open": return "Open";
-      case "busy": return "Busy";
-      case "closed": return "Closed";
-      default: return "Unknown";
+      case "open":
+        return "Open";
+      case "busy":
+        return "Busy";
+      case "closed":
+        return "Closed";
+      default:
+        return "Unknown";
     }
   };
 
   return (
     <div className="min-h-screen bg-background">
       <Navigation role="user" />
-      
+
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Find Agent Stores</h1>
@@ -120,19 +287,40 @@ export default function AgentMap() {
           <CardContent>
             <div className="flex gap-4 mb-4">
               <div className="flex-1">
-                <Input
-                  placeholder="Enter your location or address"
-                  value={searchLocation}
-                  onChange={(e) => setSearchLocation(e.target.value)}
-                  className="text-lg"
-                />
+                {/* Input with suggestions */}
+                <div className="relative w-full">
+                  <Input
+                    placeholder="Enter your location or address"
+                    value={searchLocation}
+                    onChange={(e) => setSearchLocation(e.target.value)}
+                    className="text-lg"
+                    onFocus={() => setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                  />
+                  {showSuggestions && suggestions.length > 0 && (
+                    <div className="absolute z-50 bg-white border border-gray-200 rounded-md mt-1 w-full shadow-md">
+                      {suggestions.map((s) => (
+                        <div
+                          key={s.id}
+                          className="px-3 py-2 cursor-pointer hover:bg-gray-100 text-sm"
+                          onClick={() => {
+                            setSearchLocation(s.store_name);
+                            setShowSuggestions(false);
+                          }}
+                        >
+                          {s.store_name}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-              <Button className="gradient-hero text-white border-0">
+              <Button className="gradient-hero text-white border-0" onClick={fetchAndSetStores}>
                 <Search className="w-4 h-4 mr-2" />
                 Search
               </Button>
             </div>
-            
+
             <div className="flex flex-wrap gap-2">
               {filters.map((filter) => {
                 const Icon = filter.icon;
@@ -153,7 +341,7 @@ export default function AgentMap() {
           </CardContent>
         </Card>
 
-        {/* Map Placeholder */}
+        {/* ✅ Real Interactive Map */}
         <Card className="shadow-card border-none mb-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -162,23 +350,46 @@ export default function AgentMap() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-96 bg-muted/50 rounded-lg flex items-center justify-center border-2 border-dashed border-muted-foreground/25">
-              <div className="text-center">
-                <MapPin className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Interactive Map</h3>
-                <p className="text-muted-foreground mb-4">
-                  Map integration would show agent locations here
-                </p>
-                <Button variant="outline">
-                  <NavIcon className="w-4 h-4 mr-2" />
-                  Enable Location Services
-                </Button>
-              </div>
+            <div
+              className="rounded-lg overflow-hidden"
+              style={{ height: 384, width: "100%", border: "1px solid hsl(var(--border))" }}
+            >
+              <MapContainer center={initialCenter} zoom={13} scrollWheelZoom style={{ height: "100%", width: "100%" }}>
+                <TileLayer
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  attribution="&copy; OpenStreetMap contributors"
+                />
+
+                <FitToMarkers points={points} />
+                <TrackCenter onChange={(lat, lng) => setMapCenter([lat, lng])} />
+
+                {stores.map((s) => (
+                  <Marker key={s.id} position={[s.latitude, s.longitude]} icon={redPin}>
+                    <Popup>
+                      <div style={{ lineHeight: 1.3 }}>
+                        <strong>{s.store_name}</strong>
+                        <br />
+                        {s.address ? `${s.address}, ` : ""}
+                        {s.city}
+                        {s.country ? `, ${s.country}` : ""}
+                        <br />
+                        {s.phone && (
+                          <>
+                            📞 {s.phone}
+                            <br />
+                          </>
+                        )}
+                        Status: <b>{s.status}</b>
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+              </MapContainer>
             </div>
           </CardContent>
         </Card>
 
-        {/* Agent List */}
+        {/* Agent List (your existing mock cards) */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {agents.map((agent) => (
             <Card key={agent.id} className="shadow-card hover:shadow-elegant transition-smooth border-none">
@@ -214,12 +425,12 @@ export default function AgentMap() {
                       <p className="text-sm text-muted-foreground">{agent.city}</p>
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     <Phone className="w-4 h-4 text-muted-foreground" />
                     <span className="text-sm">{agent.phone}</span>
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-muted-foreground" />
                     <span className="text-sm">{agent.hours}</span>
