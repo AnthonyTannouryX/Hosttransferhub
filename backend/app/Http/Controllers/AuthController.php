@@ -37,10 +37,6 @@ class AuthController extends Controller
                 'latitude' => 'nullable|numeric',
                 'longitude' => 'nullable|numeric',
                 'opening_hours' => 'nullable|array',
-            'opening_hours.*.isOpen' => 'required|boolean',
-            'opening_hours.*.hours' => 'required|array',
-            'opening_hours.*.hours.*.open' => 'required|string|regex:/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/',
-            'opening_hours.*.hours.*.close' => 'required|string|regex:/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/',
             ]);
 
             if ($validator->fails()) {
