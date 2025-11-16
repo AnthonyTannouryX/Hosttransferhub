@@ -152,16 +152,6 @@ export default function Transactions() {
               <h1 className="text-3xl font-bold mb-2">Transaction History</h1>
               <p className="text-muted-foreground">View and manage your transaction history</p>
             </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={loadTransactions}>
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Refresh
-              </Button>
-              <Button variant="outline" size="sm">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
-            </div>
           </div>
         </div>
 

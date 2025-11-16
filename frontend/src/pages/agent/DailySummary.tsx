@@ -153,16 +153,6 @@ export default function DailySummary() {
               <h1 className="text-3xl font-bold mb-2">Daily Summary</h1>
               <p className="text-muted-foreground">View cash-in and cash-out summary for any day</p>
             </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={loadDailySummary}>
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Refresh
-              </Button>
-              <Button variant="outline" size="sm">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
-            </div>
           </div>
         </div>
 

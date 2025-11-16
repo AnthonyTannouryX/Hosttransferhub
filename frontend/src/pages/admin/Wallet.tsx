@@ -247,14 +247,6 @@ export default function AdminWallet() {
                   <SelectItem value="withdrawal">Withdrawals</SelectItem>
                 </SelectContent>
               </Select>
-              <Button 
-                variant="outline" 
-                onClick={loadWalletData}
-                disabled={loading}
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                Refresh
-              </Button>
             </div>
           </CardContent>
         </Card>

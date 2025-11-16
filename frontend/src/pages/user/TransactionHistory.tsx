@@ -367,12 +367,8 @@ export default function TransactionHistory() {
 
           <TabsContent value="transfers">
             <Card className="shadow-card border-none">
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader>
                 <CardTitle>Transfer History</CardTitle>
-                <Button variant="outline" size="sm" onClick={handleExportTransfers} disabled={filteredTransfers.length === 0}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Export CSV
-                </Button>
               </CardHeader>
               <CardContent>
                 {loading ? (
@@ -458,12 +454,8 @@ export default function TransactionHistory() {
 
           <TabsContent value="wallet">
             <Card className="shadow-card border-none">
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader>
                 <CardTitle>Wallet Activity</CardTitle>
-                <Button variant="outline" size="sm" onClick={handleExportWalletTransactions} disabled={walletTransactions.length === 0}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Export CSV
-                </Button>
               </CardHeader>
               <CardContent>
                 {loading ? (

@@ -266,10 +266,6 @@ export default function ManageAgents() {
               <h1 className="text-3xl font-bold mb-2">Manage Agents</h1>
               <p className="text-muted-foreground">View and manage partner stores and agents</p>
             </div>
-            <Button variant="outline" size="sm" onClick={loadAgents}>
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Refresh
-            </Button>
           </div>
         </div>
 
