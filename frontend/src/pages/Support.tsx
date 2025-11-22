@@ -3,25 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { 
-  MessageCircle, 
-  Phone, 
-  Mail, 
-  Clock, 
-  HelpCircle, 
-  Search, 
-  Send, 
-  Bot, 
-  User, 
-  Star, 
-  ThumbsUp, 
-  ThumbsDown,
-  FileText,
-  Video,
-  Headphones,
-  Globe,
-  Shield,
-  Zap
+import {
+  Send,
+  Bot,
+  User as UserIcon,
+  Sparkles
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -47,80 +33,6 @@ export default function Support() {
     { id: "4", sender: "bot", message: "Our fees for transfers to Europe start at $4.99 for amounts up to $1,000. For larger amounts, the fee is 0.5% of the transfer amount. Exchange rates are updated in real-time.", time: "2:33 PM" },
   ];
 
-  const faqCategories = [
-    {
-      title: "Getting Started",
-      icon: HelpCircle,
-      questions: [
-        "How do I create an account?",
-        "What documents do I need for verification?",
-        "How long does verification take?",
-        "Can I send money without an account?"
-      ]
-    },
-    {
-      title: "Sending Money",
-      icon: Send,
-      questions: [
-        "What are the transfer limits?",
-        "How long do transfers take?",
-        "What currencies do you support?",
-        "Can I cancel a transfer?"
-      ]
-    },
-    {
-      title: "Receiving Money",
-      icon: User,
-      questions: [
-        "How do I receive money?",
-        "What payout methods are available?",
-        "How do I find an agent store?",
-        "What are the fees for receiving?"
-      ]
-    },
-    {
-      title: "Account & Security",
-      icon: Shield,
-      questions: [
-        "How do I update my profile?",
-        "Is my information secure?",
-        "How do I change my password?",
-        "What if I forget my password?"
-      ]
-    }
-  ];
-
-  const supportOptions = [
-    {
-      title: "Live Chat",
-      description: "Get instant help from our support team",
-      icon: MessageCircle,
-      color: "primary",
-      available: true
-    },
-    {
-      title: "Phone Support",
-      description: "Call us 24/7 for urgent matters",
-      icon: Phone,
-      color: "success",
-      available: true
-    },
-    {
-      title: "Email Support",
-      description: "Send us a detailed message",
-      icon: Mail,
-      color: "secondary",
-      available: true
-    },
-    {
-      title: "Video Call",
-      description: "Schedule a video consultation",
-      icon: Video,
-      color: "warning",
-      available: false
-    }
-  ];
-
   const handleSendMessage = () => {
     if (chatMessage.trim()) {
       setIsTyping(true);
@@ -142,190 +54,103 @@ export default function Support() {
           <p className="text-muted-foreground">Get help with your transfers and account questions</p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Chat Interface */}
-          <Card className="shadow-card border-none lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bot className="w-5 h-5 text-primary" />
-                Chat with Support
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {/* Chat Messages */}
-                <div className="h-96 overflow-y-auto space-y-4 p-4 bg-muted/30 rounded-lg">
-                  {chatHistory.map((msg) => (
-                    <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-xs p-3 rounded-lg ${
-                        msg.sender === 'user' 
-                          ? 'bg-primary text-primary-foreground' 
-                          : 'bg-card border'
-                      }`}>
-                        <p className="text-sm">{msg.message}</p>
-                        <p className="text-xs opacity-70 mt-1">{msg.time}</p>
-                      </div>
-                    </div>
-                  ))}
-                  {isTyping && (
-                    <div className="flex justify-start">
-                      <div className="bg-card border p-3 rounded-lg">
-                        <div className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" />
-                          <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{animationDelay: '0.1s'}} />
-                          <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{animationDelay: '0.2s'}} />
-                        </div>
-                      </div>
-                    </div>
-                  )}
+        {/* Chat Interface */}
+        <Card className="shadow-xl border border-border/50 max-w-5xl mx-auto overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-primary/10 via-primary/5 to-background border-b">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-3">
+                <div className="relative">
+                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                    <Bot className="w-6 h-6 text-primary" />
+                  </div>
+                  <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-background" />
                 </div>
+                <div>
+                  <h3 className="text-lg font-semibold">Support Assistant</h3>
+                  <p className="text-xs text-muted-foreground font-normal">Online • Typically replies instantly</p>
+                </div>
+              </CardTitle>
+              <Badge variant="secondary" className="gap-1">
+                <Sparkles className="w-3 h-3" />
+                AI Powered
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="flex flex-col h-[650px]">
+              {/* Chat Messages */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-gradient-to-b from-muted/20 to-background">
+                {chatHistory.map((msg, index) => (
+                  <div
+                    key={msg.id}
+                    className={`flex gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'} animate-in fade-in slide-in-from-bottom-2 duration-300`}
+                    style={{ animationDelay: `${index * 100}ms` }}
+                  >
+                    {/* Avatar */}
+                    <div className={`flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center ${
+                      msg.sender === 'user'
+                        ? 'bg-primary/10 text-primary'
+                        : 'bg-gradient-to-br from-primary/20 to-primary/10 text-primary'
+                    }`}>
+                      {msg.sender === 'user' ? (
+                        <UserIcon className="w-5 h-5" />
+                      ) : (
+                        <Bot className="w-5 h-5" />
+                      )}
+                    </div>
 
-                {/* Message Input */}
-                <div className="flex gap-2">
+                    {/* Message Bubble */}
+                    <div className={`flex flex-col max-w-[70%] ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
+                      <div className={`px-4 py-3 rounded-2xl shadow-sm ${
+                        msg.sender === 'user'
+                          ? 'bg-primary text-primary-foreground rounded-tr-sm'
+                          : 'bg-card border border-border/50 rounded-tl-sm'
+                      }`}>
+                        <p className="text-sm leading-relaxed">{msg.message}</p>
+                      </div>
+                      <span className="text-xs text-muted-foreground mt-1.5 px-2">{msg.time}</span>
+                    </div>
+                  </div>
+                ))}
+
+                {isTyping && (
+                  <div className="flex gap-3 animate-in fade-in slide-in-from-bottom-2">
+                    <div className="flex-shrink-0 w-9 h-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/10 text-primary flex items-center justify-center">
+                      <Bot className="w-5 h-5" />
+                    </div>
+                    <div className="bg-card border border-border/50 px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm">
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" />
+                        <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{animationDelay: '0.15s'}} />
+                        <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{animationDelay: '0.3s'}} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Message Input */}
+              <div className="border-t bg-background p-4">
+                <div className="flex gap-3 max-w-4xl mx-auto">
                   <Input
                     placeholder="Type your message..."
                     value={chatMessage}
                     onChange={(e) => setChatMessage(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                    className="flex-1"
+                    className="flex-1 h-11 px-4 rounded-full border-2 focus-visible:ring-primary/20"
                   />
-                  <Button onClick={handleSendMessage} disabled={!chatMessage.trim()}>
+                  <Button
+                    onClick={handleSendMessage}
+                    disabled={!chatMessage.trim()}
+                    className="h-11 w-11 rounded-full p-0 shadow-lg hover:shadow-xl transition-all"
+                  >
                     <Send className="w-4 h-4" />
                   </Button>
                 </div>
+                <p className="text-xs text-muted-foreground text-center mt-3">
+                  Our support team typically responds within 2 minutes
+                </p>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Support Options */}
-          <div className="space-y-6">
-            <Card className="shadow-card border-none">
-              <CardHeader>
-                <CardTitle className="text-lg">Contact Options</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {supportOptions.map((option, index) => {
-                  const Icon = option.icon;
-                  const colorClasses = {
-                    primary: "bg-primary/10 text-primary",
-                    success: "bg-success/10 text-success",
-                    secondary: "bg-secondary/10 text-secondary",
-                    warning: "bg-warning/10 text-warning"
-                  };
-                  
-                  return (
-                    <Button
-                      key={index}
-                      variant="outline"
-                      className={`w-full h-auto p-4 justify-start ${!option.available ? 'opacity-50' : ''}`}
-                      disabled={!option.available}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-lg ${colorClasses[option.color as keyof typeof colorClasses]} flex items-center justify-center`}>
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-semibold">{option.title}</p>
-                          <p className="text-xs text-muted-foreground">{option.description}</p>
-                        </div>
-                      </div>
-                    </Button>
-                  );
-                })}
-              </CardContent>
-            </Card>
-
-            {/* Quick Stats */}
-            <Card className="shadow-card border-none">
-              <CardHeader>
-                <CardTitle className="text-lg">Support Stats</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Response Time</span>
-                  <span className="font-semibold text-success">&lt; 2 minutes</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Satisfaction</span>
-                  <div className="flex items-center gap-1">
-                    <Star className="w-4 h-4 text-warning fill-warning" />
-                    <span className="font-semibold">4.9/5</span>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Languages</span>
-                  <span className="font-semibold">12+</span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* FAQ Section */}
-        <Card className="shadow-card border-none mt-8">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-primary" />
-              Frequently Asked Questions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {faqCategories.map((category, index) => {
-                const Icon = category.icon;
-                return (
-                  <div key={index} className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Icon className="w-5 h-5 text-primary" />
-                      <h3 className="font-semibold">{category.title}</h3>
-                    </div>
-                    <div className="space-y-2">
-                      {category.questions.map((question, qIndex) => (
-                        <Button
-                          key={qIndex}
-                          variant="ghost"
-                          className="w-full justify-start text-left h-auto p-2"
-                        >
-                          <span className="text-sm">{question}</span>
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Popular Articles */}
-        <Card className="shadow-card border-none mt-8">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-primary" />
-              Popular Articles
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {[
-                "How to send money internationally",
-                "Understanding exchange rates",
-                "Setting up beneficiaries",
-                "Security best practices",
-                "Mobile app features",
-                "Agent store locations"
-              ].map((article, index) => (
-                <Button
-                  key={index}
-                  variant="outline"
-                  className="h-auto p-4 justify-start text-left"
-                >
-                  <div className="flex items-center gap-3">
-                    <FileText className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm">{article}</span>
-                  </div>
-                </Button>
-              ))}
             </div>
           </CardContent>
         </Card>
