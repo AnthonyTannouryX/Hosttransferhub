@@ -50,6 +50,26 @@ Route::middleware('auth:sanctum')->group(function () {
         return $request->user();
     });
 
+    // Simple wallet info for AI (no fancy processing)
+    Route::get('/wallet-simple', function (Illuminate\Http\Request $request) {
+        $start = microtime(true);
+        \DB::enableQueryLog();
+
+        $user = $request->user();
+        \Log::info('[WALLET-SIMPLE] User fetched', ['time' => round((microtime(true) - $start) * 1000, 2) . 'ms']);
+
+        $wallets = \App\Models\Wallet::where('user_id', $user->id)->get(['id', 'currency', 'balance', 'is_active']);
+        \Log::info('[WALLET-SIMPLE] Wallets queried', ['time' => round((microtime(true) - $start) * 1000, 2) . 'ms', 'count' => $wallets->count()]);
+
+        $queries = \DB::getQueryLog();
+        \Log::info('[WALLET-SIMPLE] Queries executed', ['queries' => $queries]);
+
+        $totalTime = round((microtime(true) - $start) * 1000, 2);
+        \Log::info('[WALLET-SIMPLE] Total time', ['time' => $totalTime . 'ms']);
+
+        return response()->json(['success' => true, 'wallets' => $wallets]);
+    });
+
     // Wallet routes
     Route::prefix('wallet')->group(function () {
         Route::get('/', [App\Http\Controllers\Api\WalletController::class, 'index']);
@@ -76,6 +96,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/setup-intent', [App\Http\Controllers\Api\StripeController::class, 'createSetupIntent']);
         Route::post('/attach-payment-method', [App\Http\Controllers\Api\StripeController::class, 'attachPaymentMethod']);
         Route::get('/transactions', [App\Http\Controllers\Api\StripeController::class, 'getTransactionHistory']);
+    });
+
+    // Chat / AI Agent routes
+    Route::prefix('chat')->group(function () {
+        Route::post('/send', [App\Http\Controllers\Api\ChatController::class, 'sendMessage']);
+        Route::get('/health', [App\Http\Controllers\Api\ChatController::class, 'health']);
     });
 
     // Agent routes
