@@ -14,6 +14,16 @@ use App\Http\Controllers\AuthController;
 | be assigned to the "api" middleware group. Make something great!
 |
 */
+<<<<<<< Updated upstream
+=======
+Route::get('/ping', function () {
+    return response()->json([
+        'status' => 'ok',
+        'message' => 'API is working',
+        'time' => now()->toDateTimeString(),
+    ]);
+});
+>>>>>>> Stashed changes
 
 // Public authentication routes
 Route::prefix('auth')->group(function () {
@@ -45,7 +55,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
+<<<<<<< Updated upstream
     
+=======
+
+>>>>>>> Stashed changes
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
@@ -82,6 +96,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('agent')->group(function () {
         Route::get('/stores', [App\Http\Controllers\Api\AgentController::class, 'stores']);
         Route::post('/stores', [App\Http\Controllers\Api\AgentController::class, 'createStore']);
+<<<<<<< Updated upstream
         
         // Customer management
         Route::post('/search-customer', [App\Http\Controllers\Api\AgentController::class, 'searchCustomer']);
@@ -90,11 +105,22 @@ Route::middleware('auth:sanctum')->group(function () {
         // Fee calculation
         Route::post('/calculate-fees', [App\Http\Controllers\Api\AgentController::class, 'calculateFees']);
         
+=======
+
+        // Customer management
+        Route::post('/search-customer', [App\Http\Controllers\Api\AgentController::class, 'searchCustomer']);
+        Route::get('/customer/{id}', [App\Http\Controllers\Api\AgentController::class, 'getCustomerDetails']);
+
+        // Fee calculation
+        Route::post('/calculate-fees', [App\Http\Controllers\Api\AgentController::class, 'calculateFees']);
+
+>>>>>>> Stashed changes
         // Cash management
         Route::get('/cash-status', [App\Http\Controllers\Api\AgentController::class, 'getCashStatus']);
         Route::post('/record-initial-cash', [App\Http\Controllers\Api\AgentController::class, 'recordInitialCash']);
         Route::post('/check-cash-availability', [App\Http\Controllers\Api\AgentController::class, 'checkCashAvailability']);
         Route::post('/add-cash', [App\Http\Controllers\Api\AgentController::class, 'addCash']);
+<<<<<<< Updated upstream
         
         // Simplified transaction processing
         Route::post('/process-cash-in', [App\Http\Controllers\Api\AgentController::class, 'processCashIn']);
@@ -112,6 +138,25 @@ Route::middleware('auth:sanctum')->group(function () {
         // Daily summary
         Route::get('/daily-summary', [App\Http\Controllers\Api\AgentController::class, 'getDailySummary']);
         
+=======
+
+        // Simplified transaction processing
+        Route::post('/process-cash-in', [App\Http\Controllers\Api\AgentController::class, 'processCashIn']);
+        Route::post('/process-cash-out', [App\Http\Controllers\Api\AgentController::class, 'processCashOut']);
+
+        // Recent transactions
+        Route::get('/recent-transactions', [App\Http\Controllers\Api\AgentController::class, 'getRecentTransactions']);
+
+        // Digital wallet balance
+        Route::get('/digital-wallet-balance', [App\Http\Controllers\Api\AgentController::class, 'getDigitalWalletBalance']);
+
+        // Dashboard
+        Route::get('/dashboard', [App\Http\Controllers\Api\AgentController::class, 'dashboard']);
+
+        // Daily summary
+        Route::get('/daily-summary', [App\Http\Controllers\Api\AgentController::class, 'getDailySummary']);
+
+>>>>>>> Stashed changes
         // Store schedule
         Route::put('/schedule', [App\Http\Controllers\Api\AgentController::class, 'updateSchedule']);
     });
@@ -169,7 +214,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/wallet-transactions', [App\Http\Controllers\Api\AdminController::class, 'walletTransactions']);
         Route::get('/transfers', [App\Http\Controllers\Api\AdminController::class, 'getTransfers']);
         Route::put('/transfers/{id}/status', [App\Http\Controllers\Api\AdminController::class, 'updateTransferStatus']);
+<<<<<<< Updated upstream
         
+=======
+        Route::get('/pending-approvals', [App\Http\Controllers\Api\AdminController::class, 'pendingApprovals']);
+
+>>>>>>> Stashed changes
         // Agent management routes
         Route::get('/agents', [App\Http\Controllers\Api\AdminController::class, 'getAgents']);
         Route::get('/agents/performance-stats', [App\Http\Controllers\Api\AdminController::class, 'getAgentPerformanceStats']);
@@ -178,7 +228,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/agents/{id}/reject', [App\Http\Controllers\Api\AdminController::class, 'rejectAgent']);
         Route::post('/agents/{id}/suspend', [App\Http\Controllers\Api\AdminController::class, 'suspendAgent']);
         Route::post('/agents/{id}/activate', [App\Http\Controllers\Api\AdminController::class, 'activateAgent']);
+<<<<<<< Updated upstream
         
+=======
+
+>>>>>>> Stashed changes
         // Configuration routes
         Route::get('/config', [App\Http\Controllers\Api\ConfigController::class, 'getConfig']);
         Route::put('/config', [App\Http\Controllers\Api\ConfigController::class, 'updateConfig']);

@@ -38,6 +38,7 @@ import ManageAgents from "./pages/admin/ManageAgents";
 import ManageTransactions from "./pages/admin/ManageTransactions";
 import AdminWallet from "./pages/admin/Wallet";
 import Reports from "./pages/admin/Reports";
+import TestAPI from "./pages/TestAPI";
 
 // ✅ Import the test component
 import TestAuth from "./pages/TestAuth";
@@ -53,6 +54,7 @@ const App = () => (
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Index />} />
+<<<<<<< Updated upstream
           <Route path="/auth" element={
             <PublicRoute>
               <Auth />
@@ -125,6 +127,20 @@ const App = () => (
               <Settings />
             </ProtectedRoute>
           } />
+=======
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/test-api" element={<TestAPI />} />
+
+          {/* User Routes */}
+          <Route path="/user/dashboard" element={<UserDashboard />} />
+          <Route path="/user/new-transfer" element={<NewTransfer />} />
+          <Route path="/user/tracking" element={<TransferTracking />} />
+          <Route path="/user/history" element={<TransactionHistory />} />
+          <Route path="/user/beneficiaries" element={<Beneficiaries />} />
+          <Route path="/user/agents" element={<AgentMap />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/settings" element={<Settings />} />
+>>>>>>> Stashed changes
           
           {/* Agent Routes - Protected */}
           <Route path="/agent/dashboard" element={
