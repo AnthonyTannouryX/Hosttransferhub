@@ -20,10 +20,6 @@ class AdminController extends Controller
     {
         $this->authService = $authService;
     }
-<<<<<<< Updated upstream
-=======
-
->>>>>>> Stashed changes
     /**
      * Get admin dashboard data
      */
@@ -31,11 +27,6 @@ class AdminController extends Controller
     {
         try {
             $user = $request->user();
-<<<<<<< Updated upstream
-            
-=======
-
->>>>>>> Stashed changes
             // Check if user is admin
             if ($user->user_type !== 'admin') {
                 return response()->json([
@@ -53,31 +44,18 @@ class AdminController extends Controller
             $totalFees = WalletTransaction::whereHas('wallet', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
-<<<<<<< Updated upstream
-            ->where('type', 'fee')
-            ->sum('amount');
-=======
                 ->where('type', 'fee')
                 ->sum('amount');
->>>>>>> Stashed changes
 
             // Get recent fee transactions
             $recentFees = WalletTransaction::whereHas('wallet', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
-<<<<<<< Updated upstream
-            ->where('type', 'fee')
-            ->with('wallet')
-            ->orderBy('created_at', 'desc')
-            ->limit(10)
-            ->get();
-=======
                 ->where('type', 'fee')
                 ->with('wallet')
                 ->orderBy('created_at', 'desc')
                 ->limit(10)
                 ->get();
->>>>>>> Stashed changes
 
             // Get user statistics
             $totalUsers = User::count();
@@ -95,23 +73,12 @@ class AdminController extends Controller
             // Get 24-hour transfer statistics
             $transfers24h = Transfer::where('created_at', '>=', now()->subDay())->count();
             $transfers24hCompleted = Transfer::where('created_at', '>=', now()->subDay())
-<<<<<<< Updated upstream
-                ->where('status', 'completed')->count();
-=======
                 ->where('status', 'completed')
                 ->count();
->>>>>>> Stashed changes
 
             // Get revenue statistics (total fees collected for historical tracking)
             $totalFeesCollected = WalletTransaction::whereHas('wallet', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
-<<<<<<< Updated upstream
-            })->where('type', 'fee')->sum('amount');
-            
-            // Get current admin wallet balance (this is the total revenue)
-            $adminWalletBalance = Wallet::where('user_id', $user->id)->sum('balance');
-            
-=======
             })
                 ->where('type', 'fee')
                 ->sum('amount');
@@ -119,35 +86,12 @@ class AdminController extends Controller
             // Get current admin wallet balance (this is the total revenue)
             $adminWalletBalance = Wallet::where('user_id', $user->id)->sum('balance');
 
->>>>>>> Stashed changes
             // Total revenue = current wallet balance only
             $totalRevenue = $adminWalletBalance;
 
             // Get monthly revenue growth
             $currentMonthRevenue = WalletTransaction::whereHas('wallet', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
-<<<<<<< Updated upstream
-            })->where('type', 'fee')
-            ->where('created_at', '>=', now()->startOfMonth())
-            ->sum('amount');
-
-            $lastMonthRevenue = WalletTransaction::whereHas('wallet', function ($query) use ($user) {
-                $query->where('user_id', $user->id);
-            })->where('type', 'fee')
-            ->whereBetween('created_at', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()])
-            ->sum('amount');
-
-            $revenueGrowth = $lastMonthRevenue > 0 ? (($currentMonthRevenue - $lastMonthRevenue) / $lastMonthRevenue) * 100 : 0;
-
-            // Get system health data
-            $systemHealth = [
-                'uptime' => '99.9%', // This would come from a monitoring service
-                'response_time' => '45ms', // This would come from a monitoring service
-                'active_users' => $activeUsers,
-                'server_load' => '23%', // This would come from a monitoring service
-                'database_connections' => \DB::select('SELECT COUNT(*) as count FROM pg_stat_activity')[0]->count ?? 0,
-                'cache_hit_rate' => '95%', // This would come from cache monitoring
-=======
             })
                 ->where('type', 'fee')
                 ->where('created_at', '>=', now()->startOfMonth())
@@ -187,7 +131,6 @@ class AdminController extends Controller
                 'server_load' => '23%',     // placeholder / monitoring tool
                 'database_connections' => $databaseConnections,
                 'cache_hit_rate' => '95%',     // placeholder / cache monitoring
->>>>>>> Stashed changes
             ];
 
             // Get speed tier statistics
@@ -270,11 +213,6 @@ class AdminController extends Controller
     {
         try {
             $user = $request->user();
-<<<<<<< Updated upstream
-            
-=======
-
->>>>>>> Stashed changes
             // Check if user is admin
             if ($user->user_type !== 'admin') {
                 return response()->json([
@@ -286,15 +224,9 @@ class AdminController extends Controller
             $transactions = WalletTransaction::whereHas('wallet', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
-<<<<<<< Updated upstream
-            ->with('wallet')
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
-=======
                 ->with('wallet')
                 ->orderBy('created_at', 'desc')
                 ->paginate(20);
->>>>>>> Stashed changes
 
             return response()->json([
                 'success' => true,
@@ -337,11 +269,6 @@ class AdminController extends Controller
     {
         try {
             $user = $request->user();
-<<<<<<< Updated upstream
-            
-=======
-
->>>>>>> Stashed changes
             // Check if user is admin
             if ($user->user_type !== 'admin') {
                 return response()->json([
@@ -376,11 +303,7 @@ class AdminController extends Controller
                 'pending' => ['processing', 'failed'],
                 'processing' => ['completed', 'failed'],
                 'completed' => [], // Terminal state
-<<<<<<< Updated upstream
-                'failed' => [] // Terminal state
-=======
                 'failed' => [], // Terminal state
->>>>>>> Stashed changes
             ];
 
             if (!in_array($request->status, $allowedTransitions[$transfer->status] ?? [])) {
@@ -394,11 +317,6 @@ class AdminController extends Controller
             if ($request->status === 'completed') {
                 $transfer->completed_at = now();
                 $transfer->save();
-<<<<<<< Updated upstream
-                
-=======
-
->>>>>>> Stashed changes
                 // Process wallet transactions for completed transfers
                 $this->processWalletTransactions($transfer);
             } else {
@@ -431,11 +349,6 @@ class AdminController extends Controller
     {
         try {
             $user = $request->user();
-<<<<<<< Updated upstream
-            
-=======
-
->>>>>>> Stashed changes
             // Check if user is admin
             if ($user->user_type !== 'admin') {
                 return response()->json([
@@ -510,11 +423,6 @@ class AdminController extends Controller
             if (!$adminUser) {
                 throw new \Exception('Admin user not found');
             }
-<<<<<<< Updated upstream
-            
-=======
-
->>>>>>> Stashed changes
             $adminWallet = \App\Models\Wallet::where('user_id', $adminUser->id)
                 ->where('currency', $transfer->currency_sent)
                 ->first();
@@ -613,13 +521,9 @@ class AdminController extends Controller
             }
 
         } catch (\Exception $e) {
-<<<<<<< Updated upstream
-            \Log::error('Failed to process wallet transactions for transfer ' . $transfer->id . ': ' . $e->getMessage());
-=======
             \Log::error(
                 'Failed to process wallet transactions for transfer ' . $transfer->id . ': ' . $e->getMessage()
             );
->>>>>>> Stashed changes
         }
     }
 
@@ -630,11 +534,6 @@ class AdminController extends Controller
     {
         try {
             $user = $request->user();
-<<<<<<< Updated upstream
-            
-=======
-
->>>>>>> Stashed changes
             // Check if user is admin
             if ($user->user_type !== 'admin') {
                 return response()->json([
@@ -665,11 +564,7 @@ class AdminController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to fetch users',
-<<<<<<< Updated upstream
-                'error' => $e->getMessage()
-=======
                 'error' => $e->getMessage(),
->>>>>>> Stashed changes
             ], 500);
         }
     }
@@ -681,11 +576,6 @@ class AdminController extends Controller
     {
         try {
             $user = $request->user();
-<<<<<<< Updated upstream
-            
-=======
-
->>>>>>> Stashed changes
             // Check if user is admin
             if ($user->user_type !== 'admin') {
                 return response()->json([
@@ -706,11 +596,7 @@ class AdminController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to suspend user',
-<<<<<<< Updated upstream
-                'error' => $e->getMessage()
-=======
                 'error' => $e->getMessage(),
->>>>>>> Stashed changes
             ], 500);
         }
     }
@@ -722,11 +608,6 @@ class AdminController extends Controller
     {
         try {
             $user = $request->user();
-<<<<<<< Updated upstream
-            
-=======
-
->>>>>>> Stashed changes
             // Check if user is admin
             if ($user->user_type !== 'admin') {
                 return response()->json([
@@ -747,11 +628,7 @@ class AdminController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to unsuspend user',
-<<<<<<< Updated upstream
-                'error' => $e->getMessage()
-=======
                 'error' => $e->getMessage(),
->>>>>>> Stashed changes
             ], 500);
         }
     }
@@ -784,15 +661,9 @@ class AdminController extends Controller
             if ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('first_name', 'like', "%{$search}%")
-<<<<<<< Updated upstream
-                      ->orWhere('last_name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%")
-                      ->orWhere('phone', 'like', "%{$search}%");
-=======
                         ->orWhere('last_name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%");
->>>>>>> Stashed changes
                 });
             }
 
@@ -868,11 +739,7 @@ class AdminController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to fetch agents',
-<<<<<<< Updated upstream
-                'error' => $e->getMessage()
-=======
                 'error' => $e->getMessage(),
->>>>>>> Stashed changes
             ], 500);
         }
     }
@@ -923,11 +790,7 @@ class AdminController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to approve agent',
-<<<<<<< Updated upstream
-                'error' => $e->getMessage()
-=======
                 'error' => $e->getMessage(),
->>>>>>> Stashed changes
             ], 500);
         }
     }
@@ -1029,11 +892,7 @@ class AdminController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to suspend agent',
-<<<<<<< Updated upstream
-                'error' => $e->getMessage()
-=======
                 'error' => $e->getMessage(),
->>>>>>> Stashed changes
             ], 500);
         }
     }
@@ -1080,11 +939,7 @@ class AdminController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to activate agent',
-<<<<<<< Updated upstream
-                'error' => $e->getMessage()
-=======
                 'error' => $e->getMessage(),
->>>>>>> Stashed changes
             ], 500);
         }
     }
@@ -1137,17 +992,10 @@ class AdminController extends Controller
                 $desc = strtolower($transaction->description ?? '');
                 $isCashIn = str_contains($desc, 'cash-in') || str_contains($desc, 'cashin');
                 $isCashOut = str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
-<<<<<<< Updated upstream
-                
-                if ($isCashIn || $isCashOut) {
-                    $totalTransactions++;
-                    
-=======
 
                 if ($isCashIn || $isCashOut) {
                     $totalTransactions++;
 
->>>>>>> Stashed changes
                     if ($isCashIn) {
                         $cashInTransactions++;
                         // Cash-in: amount is what agent pays to customer
@@ -1165,14 +1013,10 @@ class AdminController extends Controller
                             $cashAmount = round($depositAmount / 1.02, 2);
                             $totalCashOut += $cashAmount;
                             $totalVolumeProcessed += $cashAmount;
-<<<<<<< Updated upstream
-                            $totalCommissionsEarned += round(($depositAmount - $cashAmount) - ($cashAmount * 0.005), 2);
-=======
                             $totalCommissionsEarned += round(
                                 ($depositAmount - $cashAmount) - ($cashAmount * 0.005),
                                 2
                             );
->>>>>>> Stashed changes
                             $totalAdminRevenue += ($cashAmount * 0.005);
                         }
                     }
@@ -1180,30 +1024,18 @@ class AdminController extends Controller
             }
 
             // Calculate averages
-<<<<<<< Updated upstream
-            $averageTransactionAmount = $totalTransactions > 0 ? round($totalVolumeProcessed / $totalTransactions, 2) : 0;
-            
-=======
             $averageTransactionAmount = $totalTransactions > 0
                 ? round($totalVolumeProcessed / $totalTransactions, 2)
                 : 0;
 
->>>>>>> Stashed changes
             // Get recent activity (last 30 days)
             $recentTransactions = \App\Models\WalletTransaction::where('wallet_id', $wallet->id)
                 ->where('created_at', '>=', now()->subDays(30))
                 ->get()
-<<<<<<< Updated upstream
-                ->filter(function($transaction) {
-                    $desc = strtolower($transaction->description ?? '');
-                    return str_contains($desc, 'cash-in') || str_contains($desc, 'cashin') || 
-                           str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
-=======
                 ->filter(function ($transaction) {
                     $desc = strtolower($transaction->description ?? '');
                     return str_contains($desc, 'cash-in') || str_contains($desc, 'cashin') ||
                         str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
->>>>>>> Stashed changes
                 })
                 ->count();
 
@@ -1228,13 +1060,9 @@ class AdminController extends Controller
                         'cancelled' => 0,
                         'total_earned' => (float) $totalCommissionsEarned,
                         'pending_amount' => 0,
-<<<<<<< Updated upstream
-                        'average_rate' => $totalVolumeProcessed > 0 ? round(($totalCommissionsEarned / $totalVolumeProcessed) * 100, 2) : 0,
-=======
                         'average_rate' => $totalVolumeProcessed > 0
                             ? round(($totalCommissionsEarned / $totalVolumeProcessed) * 100, 2)
                             : 0,
->>>>>>> Stashed changes
                     ],
                     'recent_activity' => [
                         'transactions_last_30_days' => $recentTransactions,
@@ -1246,28 +1074,14 @@ class AdminController extends Controller
                         'total_volume_processed' => (float) $totalVolumeProcessed,
                         'total_commissions_earned' => (float) $totalCommissionsEarned,
                         'total_admin_revenue' => (float) $totalAdminRevenue,
-<<<<<<< Updated upstream
-                    ]
-                ]
-=======
                     ],
                 ],
->>>>>>> Stashed changes
             ]);
 
         } catch (\Exception $e) {
             \Log::error('Failed to fetch agent statistics', [
                 'agent_id' => $id,
                 'error' => $e->getMessage(),
-<<<<<<< Updated upstream
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to fetch agent statistics',
-                'error' => $e->getMessage()
-=======
                 'trace' => $e->getTraceAsString(),
             ]);
 
@@ -1275,7 +1089,6 @@ class AdminController extends Controller
                 'success' => false,
                 'message' => 'Failed to fetch agent statistics',
                 'error' => $e->getMessage(),
->>>>>>> Stashed changes
             ], 500);
         }
     }
@@ -1309,13 +1122,9 @@ class AdminController extends Controller
             foreach ($activeAgents as $agent) {
                 // Get agent's wallet
                 $wallet = $agent->wallets()->where('currency', 'USD')->first();
-<<<<<<< Updated upstream
-                if (!$wallet) continue;
-=======
                 if (!$wallet) {
                     continue;
                 }
->>>>>>> Stashed changes
 
                 // Get all transactions for this agent from their wallet
                 $transactions = \App\Models\WalletTransaction::where('wallet_id', $wallet->id)->get();
@@ -1331,17 +1140,10 @@ class AdminController extends Controller
                     $desc = strtolower($transaction->description ?? '');
                     $isCashIn = str_contains($desc, 'cash-in') || str_contains($desc, 'cashin');
                     $isCashOut = str_contains($desc, 'cash-out') || str_contains($desc, 'cashout');
-<<<<<<< Updated upstream
-                    
-                    if ($isCashIn || $isCashOut) {
-                        $agentTransactions++;
-                        
-=======
 
                     if ($isCashIn || $isCashOut) {
                         $agentTransactions++;
 
->>>>>>> Stashed changes
                         if ($isCashIn) {
                             // Cash-in: amount is what agent pays to customer
                             $cashAmount = $transaction->amount;
@@ -1357,14 +1159,10 @@ class AdminController extends Controller
                                 $cashAmount = round($depositAmount / 1.02, 2);
                                 $agentCashOut += $cashAmount;
                                 $agentVolume += $cashAmount;
-<<<<<<< Updated upstream
-                                $agentCommissions += round(($depositAmount - $cashAmount) - ($cashAmount * 0.005), 2);
-=======
                                 $agentCommissions += round(
                                     ($depositAmount - $cashAmount) - ($cashAmount * 0.005),
                                     2
                                 );
->>>>>>> Stashed changes
                                 $agentAdminRevenue += ($cashAmount * 0.005);
                             }
                         }
@@ -1396,11 +1194,7 @@ class AdminController extends Controller
             }
 
             // Sort agents by performance (combination of transactions and volume)
-<<<<<<< Updated upstream
-            usort($agentStats, function($a, $b) {
-=======
             usort($agentStats, function ($a, $b) {
->>>>>>> Stashed changes
                 $scoreA = $a['transactions_count'] * 0.6 + ($a['volume_processed'] / 1000) * 0.4;
                 $scoreB = $b['transactions_count'] * 0.6 + ($b['volume_processed'] / 1000) * 0.4;
                 return $scoreB <=> $scoreA;
@@ -1423,30 +1217,13 @@ class AdminController extends Controller
                     'total_admin_revenue' => $totalAdminRevenue,
                     'average_success_rate' => $averageSuccessRate,
                     'top_performers' => $topPerformers,
-<<<<<<< Updated upstream
-                    'total_active_agents' => $activeAgents->count()
-                ]
-=======
                     'total_active_agents' => $activeAgents->count(),
                 ],
->>>>>>> Stashed changes
             ]);
 
         } catch (\Exception $e) {
             \Log::error('Failed to fetch agent performance stats', [
                 'error' => $e->getMessage(),
-<<<<<<< Updated upstream
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to fetch agent performance statistics',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
-=======
                 'trace' => $e->getTraceAsString(),
             ]);
 
@@ -1478,5 +1255,4 @@ class AdminController extends Controller
         ]);
     }
 
->>>>>>> Stashed changes
 }
