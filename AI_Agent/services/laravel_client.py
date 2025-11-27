@@ -127,3 +127,49 @@ class LaravelClient:
             return response
         except Exception as e:
             return {"error": str(e), "stores": []}
+
+    # User Search
+    async def search_users(self, query: str) -> Dict[str, Any]:
+        """Search for users by email or name"""
+        try:
+            response = await self.get(f"/users/search?q={query}")
+            return response
+        except Exception as e:
+            return {"error": str(e), "users": []}
+
+    # Beneficiary Operations
+    async def get_beneficiaries(self) -> Dict[str, Any]:
+        """Get user's beneficiaries"""
+        try:
+            response = await self.get("/beneficiaries")
+            return response
+        except Exception as e:
+            return {"error": str(e), "beneficiaries": []}
+
+    async def add_beneficiary(self, beneficiary_user_id: str, payment_method: str, account_details: str) -> Dict[str, Any]:
+        """Add an existing user as beneficiary"""
+        try:
+            data = {
+                "beneficiary_user_id": beneficiary_user_id,
+                "payment_method": payment_method,
+                "account_details": account_details
+            }
+            response = await self.post("/beneficiaries", data)
+            return response
+        except Exception as e:
+            return {"error": str(e)}
+
+    # Transfer Operations
+    async def create_transfer(self, beneficiary_id: str, amount: float, currency_sent: str = "USD", currency_received: str = "USD") -> Dict[str, Any]:
+        """Create a new transfer to a beneficiary"""
+        try:
+            data = {
+                "recipient_id": beneficiary_id,
+                "amount_sent": amount,
+                "currency_sent": currency_sent,
+                "currency_received": currency_received
+            }
+            response = await self.post("/transfers", data)
+            return response
+        except Exception as e:
+            return {"error": str(e)}

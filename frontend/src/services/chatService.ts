@@ -103,6 +103,13 @@ class ChatService {
         throw new Error("User not authenticated");
       }
 
+      // Get recent conversation history (last 10 messages for context)
+      const history = this.getRecentMessages(user.id, 10);
+      const conversationHistory = history.map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+      }));
+
       // Call FastAPI directly (bypass Laravel proxy for better performance)
       const response = await fetch("http://127.0.0.1:8001/chat/message", {
         method: "POST",
@@ -118,6 +125,7 @@ class ChatService {
             email: user.email,
             plan: "Free", // TODO: Get from user object when available
           },
+          conversation_history: conversationHistory,
         }),
       });
 

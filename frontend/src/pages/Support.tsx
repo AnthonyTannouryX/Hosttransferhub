@@ -13,7 +13,9 @@ import {
   Wallet,
   CreditCard,
   TrendingUp,
-  HelpCircle,
+  ArrowUpCircle,
+  Users,
+  SendHorizontal,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -130,10 +132,22 @@ export default function Support() {
       color: "bg-blue-500/10 hover:bg-blue-500/20 text-blue-600",
     },
     {
-      icon: CreditCard,
-      label: "Subscription Plans",
-      message: "Tell me about the subscription plans",
-      color: "bg-purple-500/10 hover:bg-purple-500/20 text-purple-600",
+      icon: ArrowUpCircle,
+      label: "Top Up Wallet",
+      message: "I want to top up my wallet",
+      color: "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600",
+    },
+    {
+      icon: SendHorizontal,
+      label: "Send Money",
+      message: "I want to send money to someone",
+      color: "bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600",
+    },
+    {
+      icon: Users,
+      label: "My Beneficiaries",
+      message: "Show me my beneficiaries",
+      color: "bg-pink-500/10 hover:bg-pink-500/20 text-pink-600",
     },
     {
       icon: TrendingUp,
@@ -142,10 +156,10 @@ export default function Support() {
       color: "bg-green-500/10 hover:bg-green-500/20 text-green-600",
     },
     {
-      icon: HelpCircle,
-      label: "How to Send Money",
-      message: "How do I send money internationally?",
-      color: "bg-orange-500/10 hover:bg-orange-500/20 text-orange-600",
+      icon: CreditCard,
+      label: "Subscription Plans",
+      message: "Tell me about the subscription plans",
+      color: "bg-purple-500/10 hover:bg-purple-500/20 text-purple-600",
     },
   ];
 
@@ -225,23 +239,23 @@ export default function Support() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-0.5">•</span>
+                    <span>Send money to beneficiaries</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span>Manage your beneficiaries</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
                     <span>View transfer history</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-0.5">•</span>
-                    <span>Calculate transfer fees</span>
+                    <span>Calculate transfer fees & rates</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-primary mt-0.5">•</span>
                     <span>Compare subscription plans</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-primary mt-0.5">•</span>
-                    <span>Get exchange rates</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-primary mt-0.5">•</span>
-                    <span>Answer platform questions</span>
                   </li>
                 </ul>
               </CardContent>
@@ -264,7 +278,7 @@ export default function Support() {
                   </div>
                   <div>
                     <span className="text-muted-foreground">Plan:</span>
-                    <p className="font-medium">{user.currentPlan?.name || "Free"}</p>
+                    <p className="font-medium">Free</p>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Email:</span>
@@ -292,7 +306,7 @@ export default function Support() {
                     <div>
                       <h3 className="text-lg font-semibold">TransferHub AI</h3>
                       <p className="text-xs text-muted-foreground font-normal">
-                        Online • Powered by GPT-4
+                        Online 
                       </p>
                     </div>
                   </CardTitle>
@@ -321,19 +335,27 @@ export default function Support() {
                           <div className="grid grid-cols-2 gap-2 text-xs text-left">
                             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
                               <Wallet className="w-4 h-4 text-blue-600" />
-                              <span>Wallet Balance</span>
+                              <span>Check Balance</span>
                             </div>
                             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
-                              <CreditCard className="w-4 h-4 text-purple-600" />
-                              <span>Subscriptions</span>
+                              <ArrowUpCircle className="w-4 h-4 text-emerald-600" />
+                              <span>Top Up</span>
+                            </div>
+                            <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                              <SendHorizontal className="w-4 h-4 text-indigo-600" />
+                              <span>Send Money</span>
+                            </div>
+                            <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                              <Users className="w-4 h-4 text-pink-600" />
+                              <span>Beneficiaries</span>
                             </div>
                             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
                               <TrendingUp className="w-4 h-4 text-green-600" />
-                              <span>Transfers</span>
+                              <span>History</span>
                             </div>
                             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
-                              <HelpCircle className="w-4 h-4 text-orange-600" />
-                              <span>General Help</span>
+                              <CreditCard className="w-4 h-4 text-purple-600" />
+                              <span>Plans</span>
                             </div>
                           </div>
                           <p className="text-xs text-muted-foreground pt-2">

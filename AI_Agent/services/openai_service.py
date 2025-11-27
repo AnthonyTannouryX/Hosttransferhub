@@ -68,10 +68,15 @@ Subscription Plans (All prices in USD):
 
 Your capabilities:
 - Check wallet balances (returns array of wallets with balance, currency, formatted_balance)
-- Initiate wallet top-ups (via Stripe)
+- Initiate wallet top-ups (via Stripe) - explain that user will need to complete payment on Stripe
+- Search for users by email, phone number, or name
+- View and manage beneficiaries (saved recipients)
+- Add new beneficiaries (must be existing TransferHub users)
 - View transfer history
 - Calculate transfer fees and exchange rates
+- Create money transfers to beneficiaries
 - Provide plan information and comparisons
+- Get current exchange rates
 - Help with general platform questions
 
 Guidelines:
@@ -86,6 +91,33 @@ Guidelines:
 - Compare plans based on user needs
 - Always prioritize user security and privacy
 
+Transfer Workflow (IMPORTANT - Follow this flow):
+1. When user mentions sending money to someone (by email, phone, or name):
+   - FIRST: Use search_users() to find that person on TransferHub
+   - If found: Check if they're already a beneficiary using get_beneficiaries()
+   - If NOT a beneficiary: Ask for payment method and account details to add them
+   - If already a beneficiary: Proceed with the transfer
+
+2. When user wants to send money/transfer to an existing beneficiary:
+   a) Get their beneficiaries list using get_beneficiaries()
+   b) Present the list to the user and ask them to select one
+   c) Ask for transfer amount if not provided
+   d) Calculate fees using calculate_transfer_fee() to show total cost
+   e) Confirm with user before creating transfer
+   f) Use create_transfer() with the beneficiary_id after confirmation
+
+3. If user wants to add a new beneficiary:
+   - Ask for the recipient's email address or phone number
+   - Use search_users() to find the user by email/phone
+   - If found, ask for payment method (bank/wallet/cash) and account details
+   - Use add_beneficiary() with the user_id, payment_method, and account_details
+   - If not found, inform user the recipient needs to register on TransferHub first
+
+4. For top-ups:
+   - Use initiate_wallet_topup() with USD amount
+   - Explain that user will be redirected to Stripe to complete payment
+   - Inform them the balance will update after successful payment
+
 If the user asks about features not in your capabilities, politely explain what you can help with and suggest contacting support for additional assistance.
 """
 
@@ -95,11 +127,18 @@ If the user asks about features not in your capabilities, politely explain what 
         # Create Laravel client with user token
         laravel_client = LaravelClient(request.user_token)
 
-        # Initialize conversation
+        # Initialize conversation with system prompt
         messages = [
-            {"role": "system", "content": self._get_system_prompt(request.user_context)},
-            {"role": "user", "content": request.message}
+            {"role": "system", "content": self._get_system_prompt(request.user_context)}
         ]
+
+        # Add conversation history (exclude system messages and function calls from history)
+        for msg in request.conversation_history:
+            if msg.role in ["user", "assistant"]:
+                messages.append({"role": msg.role, "content": msg.content})
+
+        # Add current user message
+        messages.append({"role": "user", "content": request.message})
 
         function_calls_made = []
         max_iterations = 5  # Prevent infinite loops
@@ -177,8 +216,9 @@ If the user asks about features not in your capabilities, politely explain what 
         if function_name in ["get_wallet_balance", "initiate_wallet_topup"]:
             return await execute_wallet_function(function_name, arguments, laravel_client)
 
-        # Transfer functions
-        elif function_name in ["get_transfer_history", "calculate_transfer_fee", "get_exchange_rates"]:
+        # Transfer functions (includes beneficiaries and transfers)
+        elif function_name in ["search_users", "get_transfer_history", "calculate_transfer_fee", "get_exchange_rates",
+                                "get_beneficiaries", "add_beneficiary", "create_transfer"]:
             return await execute_transfer_function(function_name, arguments, laravel_client)
 
         # Plan functions

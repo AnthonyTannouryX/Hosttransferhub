@@ -7,10 +7,15 @@ class UserContext(BaseModel):
     email: str
     plan: str
 
+class ChatMessage(BaseModel):
+    role: str  # "user" or "assistant"
+    content: str
+
 class ChatRequest(BaseModel):
     message: str
     user_token: str
     user_context: UserContext
+    conversation_history: List[ChatMessage] = []  # Previous messages in the conversation
 
 class FunctionCall(BaseModel):
     name: str
