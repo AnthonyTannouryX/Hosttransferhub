@@ -4,19 +4,31 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+<<<<<<< Updated upstream
 return new class extends Migration
 {
+=======
+return new class extends Migration {
+>>>>>>> Stashed changes
     /**
      * Run the migrations.
      */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
+<<<<<<< Updated upstream
             $table->uuid('current_plan_id')->nullable()->after('email_verified_at');
             $table->enum('subscription_status', ['free', 'active', 'cancelled', 'expired', 'trial'])->default('free')->after('current_plan_id');
             $table->timestamp('subscription_expires_at')->nullable()->after('subscription_status');
             $table->boolean('auto_renew')->default(true)->after('subscription_expires_at');
             
+=======
+            $table->uuid('current_plan_id')->nullable()->after('email_verified');
+            $table->enum('subscription_status', ['free', 'active', 'cancelled', 'expired', 'trial'])->default('free')->after('current_plan_id');
+            $table->timestamp('subscription_expires_at')->nullable()->after('subscription_status');
+            $table->boolean('auto_renew')->default(true)->after('subscription_expires_at');
+
+>>>>>>> Stashed changes
             $table->foreign('current_plan_id')->references('id')->on('subscription_plans')->onDelete('set null');
         });
     }

@@ -5,6 +5,10 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use App\Models\ExchangeRate;
 use Carbon\Carbon;
+<<<<<<< Updated upstream
+=======
+use Illuminate\Support\Str;
+>>>>>>> Stashed changes
 
 class ExchangeRateSeeder extends Seeder
 {
@@ -27,7 +31,11 @@ class ExchangeRateSeeder extends Seeder
             ['from_currency' => 'USD', 'to_currency' => 'JPY', 'rate' => 149.8500],
             ['from_currency' => 'USD', 'to_currency' => 'CHF', 'rate' => 0.8845],
             ['from_currency' => 'USD', 'to_currency' => 'CNY', 'rate' => 7.2456],
+<<<<<<< Updated upstream
             
+=======
+
+>>>>>>> Stashed changes
             // EUR to Major Currencies
             ['from_currency' => 'EUR', 'to_currency' => 'USD', 'rate' => 1.0830],
             ['from_currency' => 'EUR', 'to_currency' => 'GBP', 'rate' => 0.8550],
@@ -37,7 +45,11 @@ class ExchangeRateSeeder extends Seeder
             ['from_currency' => 'EUR', 'to_currency' => 'JPY', 'rate' => 162.3500],
             ['from_currency' => 'EUR', 'to_currency' => 'CHF', 'rate' => 0.9580],
             ['from_currency' => 'EUR', 'to_currency' => 'CNY', 'rate' => 7.8450],
+<<<<<<< Updated upstream
             
+=======
+
+>>>>>>> Stashed changes
             // GBP to Major Currencies
             ['from_currency' => 'GBP', 'to_currency' => 'USD', 'rate' => 1.2670],
             ['from_currency' => 'GBP', 'to_currency' => 'EUR', 'rate' => 1.1690],
@@ -47,7 +59,11 @@ class ExchangeRateSeeder extends Seeder
             ['from_currency' => 'GBP', 'to_currency' => 'JPY', 'rate' => 189.7500],
             ['from_currency' => 'GBP', 'to_currency' => 'CHF', 'rate' => 1.1200],
             ['from_currency' => 'GBP', 'to_currency' => 'CNY', 'rate' => 9.1750],
+<<<<<<< Updated upstream
             
+=======
+
+>>>>>>> Stashed changes
             // INR to Major Currencies
             ['from_currency' => 'INR', 'to_currency' => 'USD', 'rate' => 0.01203],
             ['from_currency' => 'INR', 'to_currency' => 'EUR', 'rate' => 0.01110],
@@ -57,7 +73,11 @@ class ExchangeRateSeeder extends Seeder
             ['from_currency' => 'INR', 'to_currency' => 'JPY', 'rate' => 1.8030],
             ['from_currency' => 'INR', 'to_currency' => 'CHF', 'rate' => 0.01064],
             ['from_currency' => 'INR', 'to_currency' => 'CNY', 'rate' => 0.08720],
+<<<<<<< Updated upstream
             
+=======
+
+>>>>>>> Stashed changes
             // CAD to Major Currencies
             ['from_currency' => 'CAD', 'to_currency' => 'USD', 'rate' => 0.7329],
             ['from_currency' => 'CAD', 'to_currency' => 'EUR', 'rate' => 0.6765],
@@ -67,7 +87,11 @@ class ExchangeRateSeeder extends Seeder
             ['from_currency' => 'CAD', 'to_currency' => 'JPY', 'rate' => 109.8500],
             ['from_currency' => 'CAD', 'to_currency' => 'CHF', 'rate' => 0.6480],
             ['from_currency' => 'CAD', 'to_currency' => 'CNY', 'rate' => 5.3120],
+<<<<<<< Updated upstream
             
+=======
+
+>>>>>>> Stashed changes
             // AUD to Major Currencies
             ['from_currency' => 'AUD', 'to_currency' => 'USD', 'rate' => 0.6612],
             ['from_currency' => 'AUD', 'to_currency' => 'EUR', 'rate' => 0.6105],
@@ -77,7 +101,11 @@ class ExchangeRateSeeder extends Seeder
             ['from_currency' => 'AUD', 'to_currency' => 'JPY', 'rate' => 99.1250],
             ['from_currency' => 'AUD', 'to_currency' => 'CHF', 'rate' => 0.5845],
             ['from_currency' => 'AUD', 'to_currency' => 'CNY', 'rate' => 4.7920],
+<<<<<<< Updated upstream
             
+=======
+
+>>>>>>> Stashed changes
             // JPY to Major Currencies
             ['from_currency' => 'JPY', 'to_currency' => 'USD', 'rate' => 0.00667],
             ['from_currency' => 'JPY', 'to_currency' => 'EUR', 'rate' => 0.00616],
@@ -87,7 +115,11 @@ class ExchangeRateSeeder extends Seeder
             ['from_currency' => 'JPY', 'to_currency' => 'AUD', 'rate' => 0.01009],
             ['from_currency' => 'JPY', 'to_currency' => 'CHF', 'rate' => 0.00590],
             ['from_currency' => 'JPY', 'to_currency' => 'CNY', 'rate' => 0.04835],
+<<<<<<< Updated upstream
             
+=======
+
+>>>>>>> Stashed changes
             // CHF to Major Currencies
             ['from_currency' => 'CHF', 'to_currency' => 'USD', 'rate' => 1.1305],
             ['from_currency' => 'CHF', 'to_currency' => 'EUR', 'rate' => 1.0438],
@@ -97,7 +129,11 @@ class ExchangeRateSeeder extends Seeder
             ['from_currency' => 'CHF', 'to_currency' => 'AUD', 'rate' => 1.7105],
             ['from_currency' => 'CHF', 'to_currency' => 'JPY', 'rate' => 169.4500],
             ['from_currency' => 'CHF', 'to_currency' => 'CNY', 'rate' => 8.1950],
+<<<<<<< Updated upstream
             
+=======
+
+>>>>>>> Stashed changes
             // CNY to Major Currencies
             ['from_currency' => 'CNY', 'to_currency' => 'USD', 'rate' => 0.1380],
             ['from_currency' => 'CNY', 'to_currency' => 'EUR', 'rate' => 0.1275],
@@ -112,6 +148,10 @@ class ExchangeRateSeeder extends Seeder
         // Insert exchange rates with timestamps
         foreach ($exchangeRates as $rate) {
             ExchangeRate::create([
+<<<<<<< Updated upstream
+=======
+                'id' => Str::uuid(),
+>>>>>>> Stashed changes
                 'from_currency' => $rate['from_currency'],
                 'to_currency' => $rate['to_currency'],
                 'rate' => $rate['rate'],
@@ -134,6 +174,10 @@ class ExchangeRateSeeder extends Seeder
 
         foreach ($historicalRates as $rate) {
             ExchangeRate::create([
+<<<<<<< Updated upstream
+=======
+                'id' => Str::uuid(),
+>>>>>>> Stashed changes
                 'from_currency' => $rate['from_currency'],
                 'to_currency' => $rate['to_currency'],
                 'rate' => $rate['rate'],
@@ -142,7 +186,15 @@ class ExchangeRateSeeder extends Seeder
             ]);
         }
 
+<<<<<<< Updated upstream
         $this->command->info('Exchange rates seeded successfully!');
         $this->command->info('Total rates inserted: ' . count($exchangeRates) + count($historicalRates));
     }
 }
+=======
+        $total = count($exchangeRates) + count($historicalRates);
+        $this->command->info('Exchange rates seeded successfully!');
+        $this->command->info('Total rates inserted: ' . $total);
+    }
+}
+>>>>>>> Stashed changes
