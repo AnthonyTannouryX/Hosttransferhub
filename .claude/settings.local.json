@@ -1,15 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(python -m venv:*)",
-      "Bash(curl:*)",
-      "Bash(php artisan config:clear:*)",
-      "Bash(php artisan:*)",
-      "Bash(php -r:*)",
-      "Bash(time curl:*)",
-      "Bash(taskkill:*)",
-      "Bash(netstat:*)",
-      "Bash(findstr:*)"
+      "Bash(Select-Object Id,ProcessName,Path)",
+      "Bash(Format-Table)"
     ],
     "deny": [],
     "ask": []

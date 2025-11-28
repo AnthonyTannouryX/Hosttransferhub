@@ -18,7 +18,7 @@ class LaravelClient:
     async def get(self, endpoint: str, timeout: float = None) -> Dict[str, Any]:
         """Make GET request to Laravel API"""
         url = f"{self.base_url}{endpoint}"
-        timeout_val = timeout if timeout else None  # None = no timeout
+        timeout_val = timeout if timeout else None  
         print(f"[DEBUG] GET {url} (timeout: {'unlimited' if not timeout_val else f'{timeout_val}s'})")
         async with httpx.AsyncClient() as client:
             response = await client.get(
@@ -46,10 +46,9 @@ class LaravelClient:
     async def get_wallet_balance(self) -> Dict[str, Any]:
         """Get user wallet balance"""
         try:
-            # Use simple endpoint that bypasses controller processing
-            # NO TIMEOUT - Laravel is extremely slow (40+ seconds)
-            response = await self.get("/wallet-simple")  # No timeout parameter = unlimited
-            print(f"[DEBUG] Wallet API Response: {response}")  # Debug logging
+           
+            response = await self.get("/wallet-simple")  
+            print(f"[DEBUG] Wallet API Response: {response}")  
             return response
         except httpx.HTTPStatusError as e:
             error_msg = f"HTTP {e.response.status_code}: {e.response.text}"
@@ -70,9 +69,12 @@ class LaravelClient:
             if wallet_id:
                 data["wallet_id"] = wallet_id
 
+            print(f"[DEBUG] Initiating topup with data: {data}")
             response = await self.post("/stripe/payment-intent", data)
+            print(f"[DEBUG] Topup response: {response}")
             return response
         except Exception as e:
+            print(f"[ERROR] Topup failed: {str(e)}")
             return {"error": str(e)}
 
     # Subscription Operations
@@ -93,13 +95,13 @@ class LaravelClient:
         except Exception as e:
             return {"error": str(e), "transactions": []}
 
-    async def calculate_transfer_fee(self, from_currency: str, to_currency: str, amount: float) -> Dict[str, Any]:
+    async def calculate_transfer_fee(self, amount: float, currency: str = "USD", speed_tier: str = "standard") -> Dict[str, Any]:
         """Calculate transfer fee"""
         try:
             data = {
-                "amount_sent": amount,
-                "currency_sent": from_currency,
-                "currency_received": to_currency
+                "amount": amount,
+                "currency": currency,
+                "speed_tier": speed_tier
             }
             # Note: Backend uses plural 'calculate-fees'
             response = await self.post("/transfers/calculate-fees", data)
@@ -160,16 +162,20 @@ class LaravelClient:
             return {"error": str(e)}
 
     # Transfer Operations
-    async def create_transfer(self, beneficiary_id: str, amount: float, currency_sent: str = "USD", currency_received: str = "USD") -> Dict[str, Any]:
+    async def create_transfer(self, beneficiary_id: str, amount: float, currency: str = "USD", speed_tier: str = "standard") -> Dict[str, Any]:
         """Create a new transfer to a beneficiary"""
         try:
             data = {
-                "recipient_id": beneficiary_id,
-                "amount_sent": amount,
-                "currency_sent": currency_sent,
-                "currency_received": currency_received
+                "beneficiary_id": beneficiary_id,
+                "amount": amount,
+                "currency": currency,
+                "speed_tier": speed_tier,
+                "description": f"Transfer of ${amount} {currency}"
             }
+            print(f"[DEBUG] Creating transfer with data: {data}")
             response = await self.post("/transfers", data)
+            print(f"[DEBUG] Transfer response: {response}")
             return response
         except Exception as e:
+            print(f"[ERROR] Transfer creation failed: {str(e)}")
             return {"error": str(e)}

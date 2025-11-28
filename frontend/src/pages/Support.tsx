@@ -13,7 +13,6 @@ import {
   Wallet,
   CreditCard,
   TrendingUp,
-  ArrowUpCircle,
   Users,
   SendHorizontal,
 } from "lucide-react";
@@ -130,12 +129,6 @@ export default function Support() {
       label: "Check Balance",
       message: "What's my current wallet balance?",
       color: "bg-blue-500/10 hover:bg-blue-500/20 text-blue-600",
-    },
-    {
-      icon: ArrowUpCircle,
-      label: "Top Up Wallet",
-      message: "I want to top up my wallet",
-      color: "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600",
     },
     {
       icon: SendHorizontal,
@@ -336,10 +329,6 @@ export default function Support() {
                             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
                               <Wallet className="w-4 h-4 text-blue-600" />
                               <span>Check Balance</span>
-                            </div>
-                            <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
-                              <ArrowUpCircle className="w-4 h-4 text-emerald-600" />
-                              <span>Top Up</span>
                             </div>
                             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
                               <SendHorizontal className="w-4 h-4 text-indigo-600" />
