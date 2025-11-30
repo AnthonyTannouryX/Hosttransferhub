@@ -27,7 +27,6 @@ class WalletController extends Controller
             $user = $request->user();
             $wallets = Wallet::where('user_id', $user->id)
                 ->where('is_active', true)
-                ->with('currencyInfo')
                 ->get();
 
             return response()->json([
@@ -36,10 +35,9 @@ class WalletController extends Controller
                     return [
                         'id' => $wallet->id,
                         'currency' => $wallet->currency,
-                        'balance' => $wallet->balance,
+                        'balance' => (float) $wallet->balance,
                         'formatted_balance' => $wallet->getFormattedBalance(),
                         'is_active' => $wallet->is_active,
-                        'currency_info' => $wallet->currencyInfo,
                     ];
                 }),
             ]);
