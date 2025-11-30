@@ -2,7 +2,6 @@
 
 return [
 
-<<<<<<< Updated upstream
     /*
     |--------------------------------------------------------------------------
     | Cross-Origin Resource Sharing (CORS) Configuration
@@ -16,21 +15,11 @@ return [
     |
     */
 
-=======
->>>>>>> Stashed changes
-    'paths' => ['api/*', 'sanctum/csrf-cookie', 'auth/*'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie', 'auth/*', 'chat/*'],
 
     'allowed_methods' => ['*'],
 
-<<<<<<< Updated upstream
     'allowed_origins' => ['http://localhost:8080'],
-=======
-    // allow both localhost and 127.0.0.1 on port 8080
-    'allowed_origins' => [
-        'http://localhost:8080',
-        'http://127.0.0.1:8080',
-    ],
->>>>>>> Stashed changes
 
     'allowed_origins_patterns' => [],
 
@@ -41,8 +30,5 @@ return [
     'max_age' => 0,
 
     'supports_credentials' => true,
-<<<<<<< Updated upstream
 
-=======
->>>>>>> Stashed changes
 ];
