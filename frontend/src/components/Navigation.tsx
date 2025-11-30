@@ -76,7 +76,6 @@ export const Navigation = ({ role }: NavigationProps) => {
     { to: "/admin/agents", label: "Manage Agents", icon: Building2 },
     { to: "/admin/transactions", label: "Transactions", icon: ArrowLeftRight },
     { to: "/admin/wallet", label: "Admin Wallet", icon: Wallet },
-    { to: "/admin/reports", label: "Reports", icon: FileText },
   ];
 
   const links = role === "user" ? userWalletLinks : role === "agent" ? agentLinks : adminLinks;
